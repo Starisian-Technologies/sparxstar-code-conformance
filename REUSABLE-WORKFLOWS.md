@@ -565,9 +565,11 @@ through its findings can pass `cost_policy: advisory` for a while.
    (A later owner instruction on 2026-11-26 replaced the earlier "all updates
    in one group".)
 
-   This supersedes, for this repository and its templates, ADR-058's
-   "merge before CI". The governance registry's ADR-058 and its review rules
-   still state the older rule and need amending there.
+   ADR-059 supersedes ADR-058. Apply ADR-037 to Dependabot and require
+   green CI on the current head, applicable approvals, and resolution of
+   review threads. Split incompatible dependencies into separate groups.
+   Process urgent security updates outside the weekly version schedule.
+   Never release or deploy from a failing default branch.
 
 `changed-paths.yml` reads the changed files from the GitHub compare API with
 the caller's token. Anything it cannot classify safely (a new branch, a manual
