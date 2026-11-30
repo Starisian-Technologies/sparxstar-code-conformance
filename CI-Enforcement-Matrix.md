@@ -9,13 +9,14 @@ This matrix holds **organization-wide rules only**. Rules that only make sense w
 - Cite this file as their parent matrix.
 - Never restate rows that already appear here.
 - Use product-scoped rule IDs (e.g. `<PRODUCT>-PHP-001`); org-generic IDs (`PHP-001`, `JS-001`, `AUTH-001`, etc.) are reserved for this matrix.
-- Follow the same `ENFORCED` / `WARN` / `SPECIFIED` / `REFERENCE` / `RESERVED` vocabulary and the same honesty rule (no row may claim `ENFORCED` without a backing tool that ships).
+- Follow the same `ENFORCED` / `CONFIGURATION-DEPENDENT` / `WARN` / `SPECIFIED` / `REFERENCE` / `RESERVED` vocabulary and the same honesty rule (no row may claim `ENFORCED` without a backing tool that ships).
 
 ## Enforcement Status Vocabulary
 
 | Status | Meaning |
 | :--- | :--- |
 | `ENFORCED` | Mode-aware CI behavior: warn in `draft`; block violations in `development` and `production` per `docs/enforcement-matrix.md` |
+| `CONFIGURATION-DEPENDENT` | Gate or advisory according to the workflow input; `auto` changes from advisory to gate on the configured date |
 | `WARN` | CI warning only |
 | `SPECIFIED` | Required by architecture but not yet fully automated |
 | `REFERENCE` | Example implementation only |
@@ -44,7 +45,7 @@ This matrix holds **organization-wide rules only**. Rules that only make sense w
 | CONS-001 | standards-handbook §4.2 | Primary DB is source of truth; cache is disposable | Backend | SPECIFIED | Architecture checks / integration tests |
 | CONS-002 | standards-handbook §4.3 | Cache invalidation required after successful writes | Backend / Edge | SPECIFIED | Integration tests |
 | ASYNC-001 | standards-handbook §5 | Async jobs require retry policy and bounded timeout | Queue workers | SPECIFIED | Worker tests |
-| DATA-001 | standards-handbook §6 | Data lifecycle policy enforcement (retention/deletion) | Data stores | SPECIFIED | Scheduled compliance jobs |
+| Unassigned | standards-handbook §6 | Data lifecycle policy enforcement (retention/deletion) | Data stores | SPECIFIED | Scheduled compliance jobs |
 | OBS-001 | standards-handbook §7 | Required metrics must be emitted | Services | SPECIFIED | Metrics conformance checks |
 | DIST-001 | standards-handbook §8.1 | DB commit must precede cache invalidation/event emission | Backend | SPECIFIED | Integration tests |
 | DIST-002 | standards-handbook §8.2 | Server is authority for ordering timestamps | Backend | SPECIFIED | Static analysis + tests |
@@ -102,9 +103,9 @@ This matrix holds **organization-wide rules only**. Rules that only make sense w
 | PIN-002 | same; ADR-053 decision 5 | Third-party actions are pinned by full commit SHA with a `# vX.Y.Z` comment, changed only by Dependabot's `github-actions` updates; agents never resolve SHAs by hand | This repository's workflows and caller templates (SHA and comment); agents (Dependabot-only) | ENFORCED (SHA and comment); SPECIFIED (Dependabot-only) | `release-self-test.yml` (pin rule step); agent rule |
 | DEP-001 | same | Shared `.github/dependabot.yml`: weekly; minor and patch updates in one PR per ecosystem, majors separate; security updates in one PR per ecosystem; open-pull-requests-limit 5; 3-day cooldown | All repositories | ENFORCED | `credential-policy.yml` (CI cost step); template self-test `dependabot-template-self-test.yml` |
 | DEP-002 | same (supersedes ADR-058's merge-before-CI here) | Dependabot PRs run CI like any PR and merge when green | All repositories | SPECIFIED | Merge procedure; the registry's ADR-058 still states merge-before-CI and needs amending there |
-| DATA-001 | README "Platform security and data protection checks"; The Gambia's Personal Data Protection and Privacy Act, 2025 | A service repository has `docs/data-inventory.md` with the headings Personal data held, Purpose, Lawful basis, Retention, Storage location, Recipients | Service repositories | ENFORCED (warn-only until `SECURITY_ENFORCE_FROM`) | `credential-policy.yml` (security step); fixtures `fixtures/security-policy/` |
-| TLS-001 | same; Platform Security Standard | Database TLS verifies the certificate: `sslmode` is `verify-full`; no `rejectUnauthorized` set to `false` | All repositories | ENFORCED (warn-only until `SECURITY_ENFORCE_FROM`) | `credential-policy.yml` (security step) |
-| NEON-001 | same (Neon is being retired) | No Neon host names in configuration, code or docs | All repositories | ENFORCED (warn-only until `SECURITY_ENFORCE_FROM`) | `credential-policy.yml` (security step) |
+| DATA-001 | README "Platform security and data protection checks"; The Gambia's Personal Data Protection and Privacy Act, 2025 | A service repository has `docs/data-inventory.md` with the headings Personal data held, Purpose, Lawful basis, Retention, Storage location, Recipients | Service repositories | CONFIGURATION-DEPENDENT (`auto` gates from `SECURITY_ENFORCE_FROM`; explicit modes override) | `credential-policy.yml` (security step); fixtures `fixtures/security-policy/` |
+| TLS-001 | same; Platform Security Standard | Database TLS verifies the certificate: `sslmode` is `verify-full`; no `rejectUnauthorized` set to `false` | All repositories | CONFIGURATION-DEPENDENT (`auto` gates from `SECURITY_ENFORCE_FROM`; explicit modes override) | `credential-policy.yml` (security step) |
+| NEON-001 | same (Neon is being retired) | No Neon host names in configuration, code or docs | All repositories | CONFIGURATION-DEPENDENT (`auto` gates from `SECURITY_ENFORCE_FROM`; explicit modes override) | `credential-policy.yml` (security step) |
 | REF-001 | docs/enforcement-matrix.md | Existing CI/CD matrix remains reference mapping for stage execution | All | REFERENCE | Documentation cross-reference |
 
 ## Notes for CI Implementers
