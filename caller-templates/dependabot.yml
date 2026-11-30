@@ -16,8 +16,10 @@
 #   - a 3-day cooldown before a new version is proposed. Cooldown applies to
 #     version updates only; security updates are never delayed by it.
 #
-# Dependabot pull requests run CI like any other pull request; merge them when
-# CI is green.
+# ADR-059 restores the ADR-037 merge gate for Dependabot. Merge only after
+# required checks pass on the current head and applicable reviews are complete.
+# Split incompatible packages into separate groups. Security updates run
+# outside the weekly version schedule and are exempt from cooldown.
 #
 # Keep only the ecosystems the repository uses: Dependabot reports an error
 # for an entry whose directory has no manifest.
