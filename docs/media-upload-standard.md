@@ -16,7 +16,12 @@ These limits exist because bandwidth is a financial cost to users in constrained
 
 ---
 
-# 1. Audio Capture — Hard Limits
+# 1. Audio Capture — Standard Intake Profile
+
+ADR-035 assigns audio constraints to the named capture profile selected for
+the session. The limits below apply to standard conversational intake. Other
+approved profiles carry their own constraints. See the approved profile and
+ADR-035 before applying validation to another recording path.
 
 | Parameter | Limit | Rationale |
 | :---- | :---- | :---- |
