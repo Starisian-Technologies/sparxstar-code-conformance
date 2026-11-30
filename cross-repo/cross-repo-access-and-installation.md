@@ -10,23 +10,6 @@ Repo-level agent instructions must LINK here, never restate the blocks below. A 
 
 ---
 
-## The six governance and standards repos
-
-All six names verified against the live org 2026-09-10.
-
-| Repo | Access observed | Purpose |
-| --- | --- | --- |
-| sparxstar-architecture-governance-registry | auth required (internal) | ADRs, invariants, open questions, contracts, conformance enforcement, governance-sync |
-| sparxstar-product-specification-registry | auth required (internal) | Product tech specs — one per product, fetched on demand |
-| sparxstar-code-conformance | public | Reusable enforcement workflows (pin an exact `vX.Y.Z` release tag; the `v1` alias is frozen) |
-| sparxstar-contracts-registry | public | Shared PHP interfaces — auto-synced from source repos |
-| sparxstar-pr-review | auth required (private; renamed from `sparxstar-claude-pr-review`; checked 2026-11-25) | Central PR review service: the only repo that holds AI provider keys (ADR-048, ADR-056) |
-| starisian-technologies-coding-standards | public | Coding standards catalog, enforcement matrix, installable configs |
-
-Retired names — never use, correct on sight: `sparxstar-architecture-decision-record` (→ architecture-governance-registry), `sparxstar-platform-standards` (→ product-specification-registry), `sparxstar-claude-pr-review` (→ `sparxstar-pr-review`).
-
----
-
 ## The two GitHub Apps
 
 | App | Direction | Use it to… |
@@ -38,7 +21,7 @@ There is no third app. Never create a PAT to solve cross-repo access.
 
 ### Drift records (owner ruling, 2026-11-04)
 
-`version-drift-enforcement` writes one JSON record per consuming repo to **`sparxstar-architecture-governance-registry`** — proposed path `drift/<owner>-<repo>.json` on `main`. Drift records are **internal**: they name private repos, so they are never committed to `sparxstar-code-conformance`, which is public. The workflow mints its contract-sync token scoped to the registry only.
+`version-drift-enforcement` writes one JSON record per consuming repo to the approved private governance registry at `drift/<owner>-<repo>.json` on `main`. Drift records are **internal**: they name private repos, so they are never committed to `sparxstar-code-conformance`, which is public. The workflow mints its contract-sync token scoped to the registry only.
 
 > **From `v1.0.4`.** This destination ships in `version-drift-enforcement` `v1.0.4` (Starisian-Technologies/sparxstar-code-conformance#41). Tags up to and including `v1.0.3` still mint for, and push to, `sparxstar-code-conformance`. Their drift-record write fails, and it would target the wrong repo even if it didn't. **Do not turn the drift record on while pinned to `v1.0.3` or earlier.**
 
@@ -50,21 +33,9 @@ There is no third app. Never create a PAT to solve cross-repo access.
 2. Pin every `sparxstar-code-conformance` workflow **and** `contract_ref` to `v1.0.6` or later. `v1.0.4` is the first release that writes to the registry; `v1.0.6` adds the push retry, so go straight to it.
 3. Remove the `write_drift_record: false` override, and pass `CONTRACT_SYNC_PRIVATE_KEY: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}` by name in the job's `secrets:` block.
 
-### What contract-sync needs repository access to
+### Scope write access
 
-Every repo a workflow writes to through contract-sync must be in the App's repository access (org Settings → GitHub Apps → contract-sync → Repository access). As read from the live workflows on 2026-11-04:
-
-| Writer (repo → workflow) | Writes to |
-| --- | --- |
-| `sparxstar-code-conformance` → `version-drift-enforcement.yml` | `sparxstar-architecture-governance-registry` (drift records), from `v1.0.4`. Earlier tags target `sparxstar-code-conformance`. |
-| `sparxstar-architecture-governance-registry` → `governance-sync.yml` | every repo in its `config/governance-consumers.txt` |
-| `sparxstar-product-specification-registry` → `propose-spec.yml` (called from product repos), `fetch-specs.yml` (drift report) | `sparxstar-product-specification-registry` |
-| `sparxstar-contracts-registry` → `propose-contract.yml`, `fetch-contracts.yml` (drift report) | `sparxstar-contracts-registry` |
-| `sparxstar-contracts-registry` → `dispatch-contract-change.yml` | the consumer repos it resolves for the changed contract |
-| product repos → `sync-contracts.yml` | `sparxstar-contracts-registry` |
-| product repos → their own `governance.yml` (inline spec proposal, e.g. `sparxstar-sky-ui`, `sparxstar-3iatlas-wordpad`, `sparxstar-contracts-registry`) | `sparxstar-product-specification-registry` |
-
-Before changing the App's access, re-read each workflow's `repositories:` line rather than trusting this table; a workflow added later is not listed until someone adds it here.
+The contract-sync App must be installed on every repository a workflow writes to. Confirm each workflow’s declared destination and scope the installation token to that destination. Keep repository-specific assignments in restricted records.
 
 ## Secrets and variables: names, and where each repo reads them
 
@@ -75,7 +46,7 @@ Before changing the App's access, re-read each workflow's `repositories:` line r
 | `CONTRACT_SYNC_CLIENT_ID` | Variable | contract-sync |
 | `CONTRACT_SYNC_PRIVATE_KEY` | Secret | contract-sync |
 
-These names exist at org level. AI provider keys are not in this table: they live only in `sparxstar-pr-review` (ADR-056), and no other repo may reference one. **Whether a repo can read the org-level copies depends on its visibility** (owner ruling, 2026-11-04):
+These names exist at org level. ADR-056 keeps AI provider keys in the approved private review execution repository. Consumer workflows may not reference them. **Whether a repo can read the org-level copies depends on its visibility** (owner ruling, 2026-11-04):
 
 - **Public repos** read the org-level values. Reference them; never recreate them.
 - **Private repos cannot.** This org's GitHub plan does not let private repositories read org-level secrets or variables, and product repos stay private — they are not made public to work around this. Each private repo carries its own **repository-level** copies of the composer-resolver and contract-sync values:
@@ -113,7 +84,7 @@ copy under the identical name before diagnosing anything else.
    - **Actions → Variables tab:** `COMPOSER_RESOLVER_CLIENT_ID`, `CONTRACT_SYNC_CLIENT_ID`.
    - **Actions → Secrets tab:** `COMPOSER_RESOLVER_PRIVATE_KEY`, `CONTRACT_SYNC_PRIVATE_KEY`. Never an AI provider key (ADR-056).
    - **Dependabot → Secrets:** `COMPOSER_RESOLVER_PRIVATE_KEY` again, where Dependabot runs; and `CONTRACT_SYNC_PRIVATE_KEY` again, where Dependabot runs and the repo writes a drift record. The Actions and Dependabot stores are separate, so setting a key once leaves Dependabot PRs without it.
-2. Scope the composer-resolver App to every repo the new repo's workflows read (see Troubleshooting), and the contract-sync App to every repo they write to. For the drift record, that is `sparxstar-architecture-governance-registry`, once the repo is pinned to a release that writes there (see "Drift records" above).
+2. Scope the composer-resolver App to every repo the new repo's workflows read (see Troubleshooting), and the contract-sync App to every repo they write to. For the drift record, use the approved private governance registry, once the repo is pinned to a release that writes there (see "Drift records" above).
 3. Add the repo to the list below.
 
 #### Script for step 1: `cross-repo/set-repo-credentials.sh`
@@ -138,14 +109,6 @@ cross-repo/set-repo-credentials.sh [--dry-run] \
 - **`--dry-run`:** checks the inputs, the `gh` login and each repo's visibility, shows what would be set, and lists which expected names are already there. It changes nothing and does not prompt for the Anthropic key.
 - **Re-checking a repo wired by hand:** run with `--dry-run`. Every `MISSING` line is a row still to set.
 - **Exit status:** 0 when every expected name is present (or on a dry run); non-zero if `gh` isn't logged in, an input is invalid, a repo is skipped, a set fails, or a name is still missing afterwards.
-
-### Private repos carrying repository-level credentials
-
-Maintained by the owner. An agent cannot read Actions secrets or variables, so it must not add a repo here without the owner's word. An entry means the repo holds **every** applicable row of the table above. To verify an entry: the repo's Settings → Secrets and variables → Actions (and → Dependabot), *Repository* section.
-
-| Repo | Recorded |
-| --- | --- |
-| `sparxstar-3iatlas-consent-node` | 2026-11-04 (owner) — recorded before the contract-sync ruling; owner to confirm `CONTRACT_SYNC_*` are set |
 
 **Phantom names — these do NOT exist. If you see one in any workflow or instruction file, it was fabricated. Delete it:** `ADR_REGISTRY_READ_TOKEN`, `REGISTRY_READ_TOKEN`, `STANDARDS_READ_TOKEN`
 
@@ -246,7 +209,7 @@ Same shape as Block A but mint with `CONTRACT_SYNC_CLIENT_ID` / `CONTRACT_SYNC_P
 
 ### Block C — PR review (central review only)
 
-AI provider keys live only in `sparxstar-pr-review` (ADR-048, ADR-056). A consumer repo holds no provider key, passes none, and runs no reviewer job. It requests reviews from the central review service, whose relay dispatches with the consumer's existing contract-sync credentials (Block B's App). Follow the service's own guide, `docs/central-review.md` in `sparxstar-pr-review`, for the request commands and the relay workflow; it is not restated here.
+AI provider keys live only in the approved private review execution repository (ADR-048, ADR-056). A consumer repo holds no provider key, passes none, and runs no reviewer job. It requests reviews from the central review service, whose relay dispatches with the consumer's existing contract-sync credentials (Block B's App). Follow the service's own guide, `docs/central-review.md` in the approved private review execution repository, for the request commands and the relay workflow; it is not restated here.
 
 The legacy caller of `claude-pr-review.yml`, which passed `ANTHROPIC_API_KEY` and `COMPOSER_RESOLVER_PRIVATE_KEY`, is retired. Remove the job and the repo's provider-key secret. The shared credential check fails a repo that still references the key.
 
@@ -299,14 +262,9 @@ Run the install with `NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. Never commi
 2. **New edit, new release.** An edit to a reusable workflow reaches callers only through a release. Releases are cut by release-please through `semver-release.yml` (ADR-053); nobody tags by hand, and no tag is ever moved. In `sparxstar-code-conformance` the floating `v1` alias is frozen at its last position. Verify the new tag exists with `git ls-remote --tags --refs origin` — never from memory.
 3. **Names must match by reading, not recall.** When a secret-passing failure occurs, open the caller and the callee's `on.workflow_call.secrets` block in the same turn and compare the exact names. A mismatch there IS the bug.
 
-## Where this document lives
+## Governance snapshots
 
-- **Canonical home: this file, `sparxstar-code-conformance` → `cross-repo/cross-repo-access-and-installation.md`** (owner ruling, 2026-11-04). The repo is public so agents can read it; link here rather than copying it.
-- **Not canonical:** `sparxstar-product-specification-registry` → `specs/_platform/SPARXSTAR-CROSS-REPO-ACCESS-STANDARD.md` is a pointer to this file (`status: superseded`, owner ruling 2026-11-08, sparxstar-product-specification-registry#38). It holds no rules. No copy lives in `sparxstar-architecture-governance-registry`.
-
-## Governance snapshot coverage
-
-- **Coverage is an explicit allowlist**: `config/governance-consumers.txt` in `sparxstar-architecture-governance-registry`. A repo not in that file receives nothing. This is deliberate (an unscoped token would cover the whole installation). "My repo has no governance folder" is fixed by adding the repo to that file — the change itself triggers a sync.
+Governance snapshot delivery requires an explicit consumer entry and a working write App installation. Use the organization’s governance distribution process to verify delivery.
 
 ## Troubleshooting: opaque `repository not found` at checkout
 
@@ -329,7 +287,7 @@ deploy_secrets:
 It also fails on:
 
 - any personal access token or ad-hoc GitHub token name, or a GitHub token committed in a file;
-- an AI provider key outside `sparxstar-pr-review`;
+- an AI provider key outside the approved private review execution repository;
 - `secrets: inherit`;
 - a dynamic secret lookup;
 - a key held in a variable.
@@ -339,7 +297,7 @@ Each failure names the App to use instead.
 ## Never
 
 - Never `secrets: inherit`. Pass only named secrets.
-- Never an AI provider key outside `sparxstar-pr-review` (ADR-056).
+- Never an AI provider key outside the approved private review execution repository (ADR-056).
 - Never a PAT for cross-repo access.
 - Never publish a private package to the public npm registry. Pin `publishConfig.registry` to GitHub Packages (Block E).
 - Never grant a package's read access to more repositories than install it.
