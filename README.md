@@ -102,7 +102,7 @@ The standards are split into a language-agnostic handbook and per-language imple
 | Document | Purpose |
 | :---- | :---- |
 | [ENGINEERING-STANDARDS.md](ENGINEERING-STANDARDS.md) | Engineering standards v2 summary |
-| [CI-Enforcement-Matrix.md](CI-Enforcement-Matrix.md) | Org-generic CI rule-status matrix (`ENFORCED`, `WARN`, `SPECIFIED`, `REFERENCE`, `RESERVED`). Product-specific rules live in product repos |
+| [CI-Enforcement-Matrix.md](CI-Enforcement-Matrix.md) | Org-generic CI rule-status matrix (`ENFORCED`, `CONFIGURATION-DEPENDENT`, `WARN`, `SPECIFIED`, `REFERENCE`, `RESERVED`). Product-specific rules live in product repos |
 | [THE-STARISIAN-TECHNOLOGIES-CONSTITUTION.md](THE-STARISIAN-TECHNOLOGIES-CONSTITUTION.md) | Constitution location and historical reference |
 | [QUESTIONS.md](QUESTIONS.md) | Open clarification questions and review notes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor workflow, scope boundaries, and validation requirements |
