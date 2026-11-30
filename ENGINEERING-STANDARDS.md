@@ -5,6 +5,20 @@ Starisian Technologies Engineering Standards v2
 
 * * * * *
 
+## Scope and governing references
+
+This document covers engineering mechanics. WordPress APIs, VIP guidance and
+multisite practices apply only to the WordPress lane. Use the current scoped
+runtime requirements and adopted ADRs for superseded runtime and namespace
+examples. In particular, ADR-023 governs the WordPress floor for
+ability-registering repositories and ADR-028 governs the PHP namespace.
+
+Sirus v3.0 supplies request context. Helios authorizes in the applicable stack.
+ADR-047 excludes dependencies on both from 3iAtlas. Product-family standards
+govern product behavior and capture profiles under ADR-035. Platform-wide
+Africa-first, offline-first and commercial obligations are being received by
+architecture governance. The legacy clauses remain below during migration.
+
 1\. Engineering Principles (Non-Negotiable)
 -------------------------------------------
 
@@ -425,7 +439,7 @@ These are **organization-wide primitives**, not optional plugins.
 
 ### Automated Release Pipeline
 
-On tag (`v*`):
+For an applicable release candidate under ADR-053 through ADR-055, complete these checks and artifact preparation steps before publication:
 
 1.  Validate version consistency
 
@@ -441,7 +455,7 @@ On tag (`v*`):
 
 7.  Generate checksums
 
-8.  Publish release
+8.  Publish through the approved release-please process after applicable review and release authorization
 
 -   (M) All steps required
 
