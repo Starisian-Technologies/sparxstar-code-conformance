@@ -3,13 +3,13 @@
 # instruction 2026-11-26; REUSABLE-WORKFLOWS.md "CI cost rules").
 #
 # - Runs only on pull requests and pushes to main.
-# - One concurrency group per PR or ref; in-progress runs are cancelled for
-#   pull requests only, never on main.
+# - One concurrency group per PR; new commits supersede that PR’s runs.
+#   Each default-branch run has a separate group.
 # - One `changes` job (changed-paths.yml, no checkout) decides which suites a
 #   change needs. Suites are gated at the JOB level, so every check reports:
 #   a skipped suite counts as passing and a PR never waits on a check that
-#   never runs. A docs-only change (Markdown, docs/**,
-#   .github/instructions/**, licences) runs no code or security job.
+#   never runs. Only low-risk changelog and exact generated snapshot paths
+#   skip the code suites by default.
 # - Each suite is a reusable workflow in this directory, called here.
 # Releases are separate (release.yml) and are never cancelled.
 # CodeQL runs from the repository's code-scanning settings, not from here.
@@ -19,6 +19,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -26,11 +27,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: ./.github/workflows/changed-paths.yml
     permissions:
       contents: read
@@ -59,6 +61,11 @@ jobs:
               ".github/workflows/**",
               ".github/actions/**",
               ".github/credential-policy.yml",
+              "SECURITY.md",
+              "AGENTS.md",
+              "docs/**",
+              "standards/**",
+              ".github/instructions/**",
               "fixtures/credential-policy/**",
               "fixtures/cost-policy/**",
               "fixtures/security-policy/**",
