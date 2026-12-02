@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v1.4.0...v2.0.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ci:** semver-release.yml no longer builds images and publishes only a verified draft, which semver-release-finalize.yml makes public. Callers that only move their pins from v1.4.0 or earlier fail workflow validation or leave the release as an unpublished draft. Before moving the pins: (1) in the release-please configuration, set draft: true and force-tag-creation: true for the root package; the configuration may contain only the root package ("."); (2) remove the image_name, image_context and dockerfile inputs from the semver-release.yml call and stop reading its image output; (3) move any container image build into a caller job; (4) call semver-release-finalize.yml at the same tag, with explicit expected-assets, expected-images and expected-packages JSON lists, in both the normal and recovery paths. A repository with no artifacts still calls the finalizer, with [] for each list. See REUSABLE-WORKFLOWS.md, "Upgrading a v1 release caller to v2", and caller-templates/release.yml.
+
+### Bug Fixes
+
+* **ci:** enforce draft-first release sequencing ([#89](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/89)) ([caa8baa](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/caa8baa1253d09ab5a3554c77e03f21fe9cd556c))
+* **ci:** require draft-first release callers ([#91](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/91)) ([09c4146](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/09c4146280b7bdbf9b0968892055c40b5a3c4ce6))
+
 ## [1.4.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v1.3.0...v1.4.0) (2026-11-28)
 
 
