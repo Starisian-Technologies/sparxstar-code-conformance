@@ -50,6 +50,7 @@ jobs:
               ".github/workflows/**",
               "caller-templates/**",
               "fixtures/release/**",
+              "fixtures/release-finalizer/**",
               "release-please-config.json",
               ".release-please-manifest.json"
             ],

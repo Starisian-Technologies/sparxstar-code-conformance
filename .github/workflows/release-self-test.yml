@@ -185,3 +185,7 @@ jobs:
             exit 1
           fi
           echo "OK: caller templates pin by lookup placeholder"
+
+
+      - name: Verify draft finalization with local API fixtures
+        run: python3 fixtures/release-finalizer/test.py

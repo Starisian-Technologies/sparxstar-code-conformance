@@ -1,0 +1,212 @@
+name: Finalize an authorized SemVer release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      sha:
+        type: string
+        required: true
+      expected-assets:
+        description: JSON array of exact downloadable release asset filenames. Use [] explicitly if none.
+        type: string
+        required: true
+      expected-images:
+        description: JSON array of GHCR image names without tags under the caller organization.
+        type: string
+        required: true
+      expected-packages:
+        description: JSON array of scoped npm package names published to GitHub Packages.
+        type: string
+        required: true
+      artifact-run-id:
+        description: Same-repository Actions run ID for the approved release workflow's assets.
+        type: string
+        required: true
+      app_client_id:
+        type: string
+        required: true
+    secrets:
+      app_private_key:
+        required: true
+
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    concurrency:
+      group: semver-finalize-${{ github.repository }}-${{ inputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - name: Mint repository-scoped release token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.app_client_id }}
+          private-key: ${{ secrets.app_private_key }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+
+      - name: Verify and finalize release
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ARTIFACT_READ_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_SHA: ${{ inputs.sha }}
+          EXPECTED_ASSETS: ${{ inputs.expected-assets }}
+          EXPECTED_IMAGES: ${{ inputs.expected-images }}
+          EXPECTED_PACKAGES: ${{ inputs.expected-packages }}
+          ARTIFACT_RUN_ID: ${{ inputs.artifact-run-id }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$RELEASE_TAG" == "v$RELEASE_VERSION" ]]
+          [[ "$ARTIFACT_RUN_ID" =~ ^[0-9]+$ ]]
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          scratch=$(mktemp -d)
+          cd "$scratch"
+          validate_list() {
+            jq -ce --arg pattern "$2" '
+              select(type == "array" and (unique | length) == length and
+                all(.[]; type == "string" and test($pattern)))
+            ' <<< "$1"
+          }
+          assets=$(validate_list "$EXPECTED_ASSETS" '^[A-Za-z0-9][A-Za-z0-9._-]+$')
+          images=$(validate_list "$EXPECTED_IMAGES" "^ghcr\\.io/$owner/[a-z0-9][a-z0-9._/-]*$")
+          packages=$(validate_list "$EXPECTED_PACKAGES" "^@$owner/[a-z0-9][a-z0-9._-]*$")
+          jq -e 'index("release-provenance.json") == null' <<< "$assets" > /dev/null
+
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object)
+          for attempt in {1..5}; do
+            type=$(jq -r .type <<< "$object")
+            oid=$(jq -r .sha <<< "$object")
+            [[ "$oid" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$type" != tag ]] && break
+            object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$oid" --jq .object)
+          done
+          [[ "$type" == commit && "$oid" == "$RELEASE_SHA" ]]
+
+          release=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -ce --arg tag "$RELEASE_TAG" --arg sha "$RELEASE_SHA" '
+              [.[][] | select(.tag_name == $tag)] |
+              select(length == 1) | .[0] |
+              select(.author.login == "sparxstar-contract-sync[bot]" and .target_commitish == $sha)')
+          id=$(jq -er '.id | select(type == "number")' <<< "$release")
+          draft=$(jq -er '.draft | tostring' <<< "$release")
+          release_api="repos/$GITHUB_REPOSITORY/releases/$id"
+
+          if [[ "$draft" == false ]]; then
+            trap 'echo "::error::Published release $RELEASE_TAG is incomplete or its required provenance could not be verified."' ERR
+          fi
+
+          # Verify the durable registry state before changing any GitHub assets.
+          if jq -e 'length > 0' <<< "$images" > /dev/null; then
+            printf '%s' "$ARTIFACT_READ_TOKEN" |
+              docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            while IFS= read -r image; do
+              docker pull "$image:$RELEASE_VERSION"
+              revision=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image:$RELEASE_VERSION")
+              version=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$image:$RELEASE_VERSION")
+              source=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$image:$RELEASE_VERSION")
+              [[ "$revision" == "$RELEASE_SHA" && "$version" == "$RELEASE_VERSION" &&
+                 "${source,,}" == "${GITHUB_SERVER_URL,,}/${GITHUB_REPOSITORY,,}" ]]
+              version_digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$image:$RELEASE_VERSION")
+              commit_digest=$(docker buildx imagetools inspect "$image:$RELEASE_SHA" --format '{{json .Manifest.Digest}}' | jq -er .)
+              [[ "${version_digest##*@}" == "$commit_digest" ]]
+            done < <(jq -r '.[]' <<< "$images")
+            docker logout ghcr.io
+          fi
+          if jq -e 'length > 0' <<< "$packages" > /dev/null; then
+            printf '%s\n' '//npm.pkg.github.com/:_authToken=${ARTIFACT_READ_TOKEN}' > npmrc
+            chmod 600 npmrc
+            while IFS= read -r package; do
+              npm --userconfig "$scratch/npmrc" --registry https://npm.pkg.github.com                 view "$package@$RELEASE_VERSION" version gitHead --json |
+                jq -e --arg sha "$RELEASE_SHA" --arg version "$RELEASE_VERSION"                   '.gitHead == $sha and .version == $version' > /dev/null
+            done < <(jq -r '.[]' <<< "$packages")
+          fi
+
+          check_release_assets() {
+            gh api --paginate --slurp "$release_api/assets?per_page=100" | jq -c 'add'
+          }
+          verify_manifest() {
+            jq -e --arg sha "$RELEASE_SHA" --arg tag "$RELEASE_TAG" --argjson assets "$assets" '
+              .sha == $sha and .tag == $tag and (.assets | keys) == ($assets | sort) and
+              all(.assets[]; type == "string" and test("^sha256:[a-f0-9]{64}$"))
+            ' release-provenance.json > /dev/null
+            actual=$(check_release_assets)
+            jq -e --argjson actual "$actual" '
+              .assets | to_entries | all(.[]; . as $need |
+                any($actual[]; .name == $need.key and .digest == $need.value and .state == "uploaded"))
+            ' release-provenance.json > /dev/null
+          }
+
+          if [[ "$draft" == false ]]; then
+            if jq -e 'length > 0' <<< "$assets" > /dev/null; then
+              gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern release-provenance.json
+              verify_manifest
+            fi
+            echo "Published release $RELEASE_TAG is complete." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ "$draft" == true ]]
+
+          if jq -e 'length > 0' <<< "$assets" > /dev/null; then
+            current_workflow=$(GH_TOKEN="$ARTIFACT_READ_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .workflow_id)
+            GH_TOKEN="$ARTIFACT_READ_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN_ID" |
+              jq -e --arg repo "$GITHUB_REPOSITORY" --arg branch "$DEFAULT_BRANCH"                 --arg workflow "$current_workflow" --arg current "$GITHUB_RUN_ID" '
+                .head_repository.full_name == $repo and .head_branch == $branch and
+                (.workflow_id | tostring) == $workflow and
+                (.event == "push" or .event == "workflow_dispatch") and
+                ((.id | tostring) == $current or .conclusion != null)
+              ' > /dev/null
+            manifest='{}'
+            while IFS= read -r asset; do
+              directory="asset-$asset"
+              GH_TOKEN="$ARTIFACT_READ_TOKEN" gh run download "$ARTIFACT_RUN_ID" --repo "$GITHUB_REPOSITORY"                 --name "release-asset-$asset" --dir "$directory"
+              file="$directory/$asset"
+              proof="$directory/provenance.json"
+              [[ -f "$file" && ! -L "$file" && -f "$proof" && ! -L "$proof" ]]
+              digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+              jq -e --arg file "$asset" --arg digest "$digest" --arg tag "$RELEASE_TAG" --arg sha "$RELEASE_SHA" '
+                .asset == $file and .digest == $digest and .tag == $tag and .sha == $sha
+              ' "$proof" > /dev/null
+              manifest=$(jq -c --arg asset "$asset" --arg digest "$digest" '.[$asset] = $digest' <<< "$manifest")
+            done < <(jq -r '.[]' <<< "$assets")
+
+            # All source inputs are verified before attaching anything.
+            actual=$(check_release_assets)
+            while IFS= read -r asset; do
+              digest=$(jq -r --arg asset "$asset" '.[$asset]' <<< "$manifest")
+              if ! jq -e --arg asset "$asset" --arg digest "$digest"                 'any(.[]; .name == $asset and .digest == $digest and .state == "uploaded")' <<< "$actual" > /dev/null; then
+                gh api "$release_api" --jq .draft | grep -Fxq true
+                gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "asset-$asset/$asset"
+              fi
+            done < <(jq -r '.[]' <<< "$assets")
+            jq -n --arg sha "$RELEASE_SHA" --arg tag "$RELEASE_TAG" --argjson assets "$manifest"               '{sha:$sha,tag:$tag,assets:$assets}' > release-provenance.json
+            proof_digest="sha256:$(sha256sum release-provenance.json | cut -d' ' -f1)"
+            if ! jq -e --arg digest "$proof_digest" '
+              any(.[]; .name == "release-provenance.json" and .digest == $digest and .state == "uploaded")
+            ' <<< "$actual" > /dev/null; then
+              gh api "$release_api" --jq .draft | grep -Fxq true
+              gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber release-provenance.json
+            fi
+            verify_manifest
+          fi
+
+          gh api "$release_api" --jq .draft | grep -Fxq true
+          gh api --method PATCH "$release_api" -F draft=false --jq .draft | grep -Fxq false
+          echo "Published verified release $RELEASE_TAG at $RELEASE_SHA." >> "$GITHUB_STEP_SUMMARY"
