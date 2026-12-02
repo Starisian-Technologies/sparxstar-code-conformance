@@ -559,17 +559,17 @@ through its findings can pass `cost_policy: advisory` for a while.
    updates, each major update as its own pull request, one pull request for
    security updates, `open-pull-requests-limit: 5`, and a 3-day cooldown on
    version updates (security updates are never delayed). Dependabot pull
-   requests run CI like any other pull request; merge them when green.
+   requests follow the applicable verification lane in ADR-061.
    *Checked (DEP-001): the file exists, is weekly, groups minor and patch
    updates and all security updates, and sets the limit to 5 or less.*
    (A later owner instruction on 2026-11-26 replaced the earlier "all updates
    in one group".)
 
-   ADR-059 supersedes ADR-058. Apply ADR-037 to Dependabot and require
-   green CI on the current head, applicable approvals, and resolution of
-   review threads. Split incompatible dependencies into separate groups.
-   Process urgent security updates outside the weekly version schedule.
-   Never release or deploy from a failing default branch.
+   Follow [ADR-061](https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/decisions/ADR-061-hybrid-dependabot-verification.md)
+   using the [high-risk dependency list](config/high-risk-dependencies.json).
+   Current required checks and review gates stay in force. Until governing
+   supersession is published, ADR-059 remains authoritative. Split incompatible dependencies into separate groups and process
+   urgent security updates outside the weekly version schedule.
 
 `changed-paths.yml` reads the changed files from the GitHub compare API with
 the caller's token. Anything it cannot classify safely (a new branch, a manual
