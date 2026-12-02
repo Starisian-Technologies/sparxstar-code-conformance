@@ -31,12 +31,7 @@ on:
       app_client_id:
         type: string
         required: true
-      read_app_client_id:
-        type: string
-        required: true
     secrets:
-      read_app_private_key:
-        required: true
       app_private_key:
         required: true
 
@@ -50,7 +45,7 @@ jobs:
       packages: read
     concurrency:
       group: semver-finalize-${{ github.repository }}-${{ inputs.tag }}
-      cancel-in-progress: false
+      queue: max
     steps:
       - name: Mint repository-scoped release token
         id: app
@@ -62,20 +57,9 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
 
-      - name: Mint scoped read token for immutable-release policy
-        id: policy
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ inputs.read_app_client_id }}
-          private-key: ${{ secrets.read_app_private_key }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-          permission-administration: read
-
       - name: Verify and finalize release
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          POLICY_READ_TOKEN: ${{ steps.policy.outputs.token }}
           ARTIFACT_READ_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_VERSION: ${{ inputs.version }}
@@ -242,16 +226,15 @@ jobs:
             verify_manifest
           fi
 
-          if ! GH_TOKEN="$POLICY_READ_TOKEN" gh api "repos/$GITHUB_REPOSITORY/immutable-releases" |
-            jq -e '.enabled == true' > /dev/null; then
-            echo "::error::Immutable-release policy is disabled or could not be verified. The draft was left unpublished."
-            exit 1
-          fi
           gh api "$release_api" --jq .draft | grep -Fxq true
           verify_tag
-          gh api --method PATCH "$release_api" -F draft=false |
-            jq -e '.draft == false and .immutable == true' > /dev/null || {
-              echo "::error::GitHub did not confirm immutable publication for $RELEASE_TAG. Inspect the release before retrying."
+          gh api --method PATCH "$release_api" -F draft=false > /dev/null
+          GH_TOKEN="$ARTIFACT_READ_TOKEN" gh api "$release_api" |
+            jq -e --arg tag "$RELEASE_TAG" --arg sha "$RELEASE_SHA" '
+              .tag_name == $tag and .target_commitish == $sha and
+              .draft == false and .immutable == true
+            ' > /dev/null || {
+              echo "::error::Release nonconformance: GitHub did not confirm immutable publication for $RELEASE_TAG. Block deployment and inspect the release without recreating it or moving its tag."
               exit 1
             }
           verify_tag

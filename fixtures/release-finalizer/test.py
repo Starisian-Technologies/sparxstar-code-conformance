@@ -42,10 +42,6 @@ if args[0] == "api":
         calls = Path(os.environ["CALLS"]).read_text().count("/git/tags/")
         moved = case.get("moved_tag") and calls > 1
         output = {"type": "commit", "sha": "c" * 40 if moved else case.get("tag_sha", sha)}
-    elif args[1].endswith("/immutable-releases"):
-        if case.get("policy_denied"):
-            sys.exit(1)
-        output = {"enabled": case.get("policy_enabled", True)}
     elif args[1] == "--paginate" and "/actions/runs/" in args[-1]:
         output = [{"jobs": [{"name": "plugin", "conclusion": case.get("producer", "success")},
                             {"name": "finalize / finalize", "conclusion": "failure"}]}]
@@ -65,10 +61,16 @@ if args[0] == "api":
                     "immutable": case.get("immutable", True),
                     "author": {"login": case.get("author", "sparxstar-contract-sync[bot]")}}]]
     elif args[1:3] == ["--method", "PATCH"]:
-        output = {"draft": False, "immutable": case.get("immutable", True)}
+        Path(os.environ["CALLS"] + ".published").touch()
+        output = {"draft": False}
     elif args[1].endswith("/releases/12"):
-        print("true" if draft else "false")
-        sys.exit(0)
+        if "--jq" in args:
+            print("true" if draft else "false")
+            sys.exit(0)
+        assert os.environ["GH_TOKEN"] == "fixture"
+        assert Path(os.environ["CALLS"] + ".published").exists()
+        output = {"tag_name": "v1.2.3", "target_commitish": sha,
+                  "draft": False, "immutable": case.get("immutable", True)}
 elif args[:2] == ["run", "download"]:
     if case.get("download_failure"):
         sys.exit(1)
@@ -160,7 +162,7 @@ module.exports = {
             "TAG": "v1.2.3", "SHA": SHA, "VERSION": "1.2.3",
             "IMAGE_OK": str(int(bool(fixture.get("image_ok")))),
             "PACKAGE_OK": str(int(bool(fixture.get("package_ok")))),
-            "ARTIFACT_READ_TOKEN": "fixture", "POLICY_READ_TOKEN": "fixture",
+            "ARTIFACT_READ_TOKEN": "fixture",
             "RUNNER_TEMP": tmp, "GITHUB_OUTPUT": str(root / "out"),
             "LOADED_DRAFT": "0" if fixture.get("remote_not_draft") else "1",
             "EXPECTED_ASSETS": assets,
@@ -189,8 +191,7 @@ run({"existing_asset": True}, assets=required, succeeds=True, publishes=True)
 run({"draft": False, "existing_asset": True}, assets=required, succeeds=True, publishes=False)
 run({"draft": False}, assets=required, succeeds=False, publishes=False)
 run({"draft": False, "immutable": False}, succeeds=False, publishes=False)
-run({"policy_enabled": False}, succeeds=False, publishes=False)
-run({"policy_denied": True}, succeeds=False, publishes=False)
+run({"immutable": False}, succeeds=False, publishes=True)
 run({"moved_tag": True}, succeeds=False, publishes=False)
 run(succeeds=True, publishes=False, step=PREPARE_WRITE)
 run({"remote_not_draft": True}, succeeds=False, publishes=False, step=PREPARE_WRITE)

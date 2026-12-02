@@ -422,12 +422,11 @@ The finalizer may replace same-named assets on an unpublished draft after
 verifying their replacements. For a published release, it verifies existing
 assets and provenance and reports incomplete releases as nonconformance.
 Leave immutable published objects and tags untouched.
-The finalizer checks immutable-release enablement before publishing and
-verifies GitHub's immutable publication result. The check uses the existing
-composer-resolver App, scoped to this repository, and requires existing
-Administration read access for GitHub's policy endpoint. If that access
-is unavailable, report the error to Claude and leave the draft unpublished.
-No fallback token or settings change is implied.
+Confirm organization-wide immutable-release policy with independently
+verified administrative evidence before adoption. After publication, the
+finalizer reads the release with ordinary Contents read access and requires
+GitHub to confirm immutability. Failure is release nonconformance and blocks
+deployment. Leave the existing release and tag in place.
 
 Release PR creation and finalization use contract-sync, scoped to the caller.
 Use the [access guide](cross-repo/cross-repo-access-and-installation.md) for

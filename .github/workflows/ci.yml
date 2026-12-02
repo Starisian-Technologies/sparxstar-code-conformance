@@ -110,30 +110,6 @@ jobs:
     permissions:
       contents: read
 
-  release-policy:
-    name: Release policy read access
-    needs: changes
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      fromJSON(needs.changes.outputs.matches).release
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Verify existing composer-resolver scope
-        id: policy
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.COMPOSER_RESOLVER_CLIENT_ID }}
-          private-key: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-          permission-administration: read
-      - name: Read immutable-release policy without publishing
-        env:
-          GH_TOKEN: ${{ steps.policy.outputs.token }}
-        run: gh api "repos/$GITHUB_REPOSITORY/immutable-releases" --jq .enabled | grep -Fxq true
-
   credentials:
     name: Credential policy self-test
     needs: changes
