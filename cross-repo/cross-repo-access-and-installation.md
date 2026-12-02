@@ -46,10 +46,22 @@ The contract-sync App must be installed on every repository a workflow writes to
 | `CONTRACT_SYNC_CLIENT_ID` | Variable | contract-sync |
 | `CONTRACT_SYNC_PRIVATE_KEY` | Secret | contract-sync |
 
-These names exist at org level. ADR-056 keeps AI provider keys in the approved private review execution repository. Consumer workflows may not reference them. **Whether a repo can read the org-level copies depends on its visibility** (owner ruling, 2026-11-04):
+These names can be provisioned at organization or repository scope. ADR-056
+keeps AI provider keys in the approved private review execution repository.
+Consumer workflows may not reference them.
 
-- **Public repos** read the org-level values. Reference them; never recreate them.
-- **Private repos cannot.** This org's GitHub plan does not let private repositories read org-level secrets or variables, and product repos stay private — they are not made public to work around this. Each private repo carries its own **repository-level** copies of the composer-resolver and contract-sync values:
+Verify the organization's current plan, each Actions secret and variable's
+visibility and selected repositories, repository-level overrides, and the
+actual caller event. On GitHub Free, private repositories cannot consume
+organization Actions secrets or variables. On a plan that supports private
+repository access, the organization policy must permit the repository.
+An existing repository-level value can override a same-named organization
+value. A successful run verifies use in that context; it does not identify
+which store supplied the value. Use name and visibility metadata where
+authorized. Do not display values, replace working credentials, change
+visibility or change App settings to diagnose access.
+
+Repository-level configuration can be used where required and authorized:
 
 | Name | Type | Where it is set | Needed when |
 | --- | --- | --- | --- |
@@ -60,12 +72,12 @@ These names exist at org level. ADR-056 keeps AI provider keys in the approved p
 | `CONTRACT_SYNC_PRIVATE_KEY` | Secret | Actions, repository level | always |
 | `CONTRACT_SYNC_PRIVATE_KEY` *(second copy, Dependabot store)* | Secret | **Dependabot**, repository level | Dependabot runs in the repo **and** the repo writes a drift record |
 
-**Contract-sync (owner ruling, 2026-11-04):** private repos carry `CONTRACT_SYNC_CLIENT_ID` and `CONTRACT_SYNC_PRIVATE_KEY` alongside the composer-resolver values. `version-drift-enforcement`'s `write_drift_record` defaults to true, and the caller templates leave it on. Callers copied from earlier templates override it to false; see the caller steps under "Drift records" above.
+**Contract-sync:** repositories needing the write integration use `CONTRACT_SYNC_CLIENT_ID` and `CONTRACT_SYNC_PRIVATE_KEY` alongside the composer-resolver values. `version-drift-enforcement`'s `write_drift_record` defaults to true, and the caller templates leave it on. Callers copied from earlier templates override it to false; see the caller steps under "Drift records" above.
 
-**Dependabot (owner rulings, 2026-11-04).** Dependabot-triggered runs do not receive Actions secrets; they read Dependabot secrets. So:
+**Dependabot (owner rulings, 2026-11-04).** Dependabot-triggered runs do not receive Actions secrets; they read Dependabot secrets. So verify the applicable Dependabot store:
 
-- Where Dependabot runs, the repo carries a Dependabot copy of `COMPOSER_RESOLVER_PRIVATE_KEY`.
-- Where Dependabot runs **and** the repo writes a drift record, it also carries a Dependabot copy of `CONTRACT_SYNC_PRIVATE_KEY`.
+- Where Dependabot runs, it must have access to `COMPOSER_RESOLVER_PRIVATE_KEY`.
+- Where Dependabot runs **and** the repo writes a drift record, it also needs access to `CONTRACT_SYNC_PRIVATE_KEY`.
 
 Without these copies, every credential-gated job skips or fails on Dependabot PRs.
 
@@ -76,20 +88,24 @@ re-issue anything on the strength of that: the key is fine, the run is reading a
 different store. Check **Settings → Secrets and variables → Dependabot** for a
 copy under the identical name before diagnosing anything else.
 
-"Never recreate" applies to the org-level values only. A private repo's repository-level copies are required, not a violation.
+### Provisioning a repository
 
-### Adding a private repo
+1. Verify name presence and policy in Actions and the separate Dependabot
+   store for the actual workflow events. Keep working repository overrides.
+2. Verify that the read and write Apps are installed on their respective
+   source and destination repositories, with only the applicable documented
+   permissions. An org-level credential and App installation scope are
+   separate. Verify using an approved workflow and its exact results.
+3. Route missing credentials or permission failures to Claude with the
+   failing run and exact error, with secret values redacted.
 
-1. Set every row above at repository level:
-   - **Actions → Variables tab:** `COMPOSER_RESOLVER_CLIENT_ID`, `CONTRACT_SYNC_CLIENT_ID`.
-   - **Actions → Secrets tab:** `COMPOSER_RESOLVER_PRIVATE_KEY`, `CONTRACT_SYNC_PRIVATE_KEY`. Never an AI provider key (ADR-056).
-   - **Dependabot → Secrets:** `COMPOSER_RESOLVER_PRIVATE_KEY` again, where Dependabot runs; and `CONTRACT_SYNC_PRIVATE_KEY` again, where Dependabot runs and the repo writes a drift record. The Actions and Dependabot stores are separate, so setting a key once leaves Dependabot PRs without it.
-2. Scope the composer-resolver App to every repo the new repo's workflows read (see Troubleshooting), and the contract-sync App to every repo they write to. For the drift record, use the approved private governance registry, once the repo is pinned to a release that writes there (see "Drift records" above).
-3. Add the repo to the list below.
+#### Repository-level provisioning tool
 
-#### Script for step 1: `cross-repo/set-repo-credentials.sh`
-
-The owner runs this from their own machine, logged in to the GitHub CLI (`gh auth login`). It sets step 1's rows on one or more private repos at repository level, then lists each store's names and reports any expected name that is missing. It does not do steps 2 or 3; it prints a reminder for them. The names it sets come from the table above. If the script and this doc disagree, this doc wins: fix the script. The script refuses to run if a name it uses is missing from this file.
+`cross-repo/set-repo-credentials.sh` is for an authorized operator who has
+already determined repository-level provisioning is needed. It does not
+assess plan or org visibility and must not be used as a diagnostic or to
+replace working credentials. Keep private operational inventories in the
+approved restricted record.
 
 ```bash
 cross-repo/set-repo-credentials.sh [--dry-run] \
@@ -264,7 +280,7 @@ Run the install with `NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. Never commi
 
 ## Governance snapshots
 
-Governance snapshot delivery requires an explicit consumer entry and a working write App installation. Use the organization’s governance distribution process to verify delivery.
+Verify snapshot eligibility and delivery using the [canonical initialization checklist](../docs/platform-setup/GOVERNANCE-INITIALIZATION.md). Snapshot distribution uses the approved App installation and one repository-scoped write token per eligible destination.
 
 ## Troubleshooting: opaque `repository not found` at checkout
 

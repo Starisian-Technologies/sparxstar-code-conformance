@@ -5,7 +5,7 @@
 #
 # The list of names, their stores and when each is needed is defined ONLY in
 # cross-repo/cross-repo-access-and-installation.md ("Secrets and variables" and
-# "Adding a private repo"). If this script and that doc disagree, the doc wins:
+# "Provisioning a repository"). If this script and that doc disagree, the doc wins:
 # fix the script. The script checks its names against the doc when the doc sits
 # next to it.
 #
@@ -294,11 +294,11 @@ for raw in "${repos[@]}"; do
 done
 
 info ""
-info "Manual steps this script does not do (see the canonical doc, \"Adding a private repo\"):"
+info "Manual steps this script does not do (see the canonical doc, \"Provisioning a repository\"):"
 info "  1. Scope the composer-resolver App to every repo each new repo's workflows read."
 info "  2. Scope the contract-sync App to every repo they write to, including the drift-record"
 info "     destination named under \"Drift records\"."
-info "  3. Add each repo to \"Private repos carrying repository-level credentials\"."
+info "  3. Record evidence in the approved restricted access record."
 info "     The script does not edit the doc."
 
 if [[ ${#skipped[@]} -gt 0 ]]; then

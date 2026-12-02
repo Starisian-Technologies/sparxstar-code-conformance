@@ -229,24 +229,30 @@ jobs:
     outputs:
       image: ${{ steps.push.outputs.image }}
     steps:
-      # Build only the pushed default-branch commit, and only if it is the one
-      # release-please just tagged. No ref is taken from step outputs.
-      - name: Checkout the pushed commit
+      - name: Fetch repository and immutable tag refs
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Require the pushed commit to be the release commit
+      - name: Verify release commit and tag
         env:
           RELEASE_SHA: ${{ needs.release.outputs.sha }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag_name }}
+          RELEASE_VERSION: ${{ needs.release.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
-          head=$(git rev-parse HEAD)
-          if [ "$head" != "$RELEASE_SHA" ]; then
-            echo "::error::pushed commit ${head} is not the release commit ${RELEASE_SHA}; refusing to build (ADR-053)."
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [ "$RELEASE_TAG" = "v$RELEASE_VERSION" ]
+          tagged_sha=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+          if [ "$tagged_sha" != "$RELEASE_SHA" ]; then
+            echo "::error::$RELEASE_TAG resolves to $tagged_sha, expected $RELEASE_SHA."
             exit 1
           fi
+          git checkout --detach "$tagged_sha"
+          [ "$(git rev-parse HEAD)" = "$RELEASE_SHA" ]
 
       - name: Build and push
         id: push

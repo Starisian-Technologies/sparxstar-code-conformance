@@ -32,42 +32,11 @@ false`. `contract-sync` is only exercised when `write_drift_record: true`
 (the default), but its secret must still be declared in the caller's
 `secrets:` block.
 
-### Secrets (org level for public repos, repository level for private repos)
+### Applicable credentials
 
-Must be readable by the consumer repo before it passes them: under Settings →
-Secrets and variables → Actions → Secrets, at org level for a public repo and
-at **repository level** for a private one (this org's plan does not let
-private repos read org-level secrets). Which values a private repo carries is
-defined in
-[`cross-repo/cross-repo-access-and-installation.md`](../cross-repo/cross-repo-access-and-installation.md). These are secrets — do not
-store them as Variables.
-
-| Secret name | What it holds |
-|---|---|
-| `COMPOSER_RESOLVER_PRIVATE_KEY` | PEM private key for the composer-resolver App |
-| `CONTRACT_SYNC_PRIVATE_KEY` | PEM private key for the contract-sync App |
-
-### Variables (org level for public repos, repository level for private repos)
-
-Must exist as Variables (not Secrets) under Settings → Secrets and variables →
-Actions → Variables — at org level for a public repo, at **repository level**
-for a private one. A client-id stored in the wrong slot (or stored as a
-Secret instead of a Variable) causes the token-mint step to fail with an
-opaque 401.
-
-| Variable name | What it holds |
-|---|---|
-| `COMPOSER_RESOLVER_CLIENT_ID` | Client-id string for the composer-resolver App |
-| `CONTRACT_SYNC_CLIENT_ID` | Client-id string for the contract-sync App |
-
-### Who provisions these
-
-App installation, and creating the secrets and variables (org level, or repository level for a private repo), require admin rights.
-A consuming repo's developer typically cannot do this. Request provisioning
-from your org administrator and confirm all four items above exist before
-wiring the gate.
-
----
+Use the [canonical cross-repository access guide](../cross-repo/cross-repo-access-and-installation.md)
+to verify Actions and Dependabot credential availability, App scope and
+permissions, and to report an access failure. Keep existing working values.
 
 ## Section 1 — What this gate does
 
