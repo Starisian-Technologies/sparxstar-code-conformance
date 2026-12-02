@@ -15,6 +15,7 @@ PREPARE = yaml.safe_load((WORKFLOW.parent / "semver-release.yml").read_text())
 PREPARE_STEPS = PREPARE["jobs"]["release"]["steps"]
 PREPARE_CONFIG = next(step["run"] for step in PREPARE_STEPS if step["name"].startswith("Require draft"))
 PREPARE_VERIFY = next(step["run"] for step in PREPARE_STEPS if step["name"].startswith("Verify draft"))
+PREPARE_WRITE = next(step["run"] for step in PREPARE_STEPS if step.get("id") == "rp")
 SHA = "a" * 40
 DIGEST = "sha256:" + hashlib.sha256(b"zip fixture").hexdigest()
 ZIP = "plugin.zip"
@@ -38,7 +39,13 @@ if args[0] == "api":
     if "/git/ref/tags/" in args[1]:
         output = {"type": "tag", "sha": "b" * 40}
     elif "/git/tags/" in args[1]:
-        output = {"type": "commit", "sha": case.get("tag_sha", sha)}
+        calls = Path(os.environ["CALLS"]).read_text().count("/git/tags/")
+        moved = case.get("moved_tag") and calls > 1
+        output = {"type": "commit", "sha": "c" * 40 if moved else case.get("tag_sha", sha)}
+    elif args[1].endswith("/immutable-releases"):
+        if case.get("policy_denied"):
+            sys.exit(1)
+        output = {"enabled": case.get("policy_enabled", True)}
     elif "/actions/runs/" in args[1]:
         if "--jq" in args:
             print("4")
@@ -52,10 +59,10 @@ if args[0] == "api":
         output = [assets]
     elif args[1] == "--paginate":
         output = [[{"tag_name": "v1.2.3", "draft": draft, "id": 12, "target_commitish": sha,
+                    "immutable": case.get("immutable", True),
                     "author": {"login": case.get("author", "sparxstar-contract-sync[bot]")}}]]
     elif args[1:3] == ["--method", "PATCH"]:
-        print("false")
-        sys.exit(0)
+        output = {"draft": False, "immutable": case.get("immutable", True)}
     elif args[1].endswith("/releases/12"):
         print("true" if draft else "false")
         sys.exit(0)
@@ -88,8 +95,13 @@ if output is not None:
 '''
 
 
+case_count = 0
+
+
 def run(case=None, *, assets="[]", images="[]", packages="[]", run_id="91",
         succeeds, publishes, asset_upload=False, step=STEP):
+    global case_count
+    case_count += 1
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "gh").write_text(MOCK)
@@ -111,11 +123,27 @@ esac
         (root / "docker").chmod(0o755)
         (root / "npm").write_text("""#!/bin/bash
 [ "${PACKAGE_OK:-}" = 1 ] || exit 1
+[ "$NODE_AUTH_TOKEN" = fixture ] || exit 1
+grep -Fxq '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' "$2" || exit 1
 printf '{"version":"%s","gitHead":"%s"}\n' "$RELEASE_VERSION" "$RELEASE_SHA"
 """)
         (root / "npm").chmod(0o755)
         fixture = {"sha": SHA, "digest": DIGEST, **(case or {})}
         (root / "fixture.json").write_text(json.dumps(fixture))
+        library = root / "release-please-library/node_modules/release-please"
+        library.mkdir(parents=True)
+        (library / "index.js").write_text("""
+module.exports = {
+  GitHub: { create: async () => ({}) },
+  Manifest: { fromManifest: async () => ({
+    repositoryConfig: { '.': {draft: process.env.LOADED_DRAFT === '1', forceTag: true} },
+    createReleases: async () => {
+      require('node:fs').appendFileSync(process.env.CALLS, 'release-please write\\n');
+      return [{ sha: process.env.RELEASE_SHA, tagName: 'v1.2.3', version: '1.2.3' }];
+    }
+  }) }
+};
+""")
         deployed = [{"name": ZIP, "digest": DIGEST, "state": "uploaded"}]
         state.write_text(json.dumps(deployed if fixture.get("existing_asset") else []))
         env = {
@@ -129,7 +157,10 @@ printf '{"version":"%s","gitHead":"%s"}\n' "$RELEASE_VERSION" "$RELEASE_SHA"
             "TAG": "v1.2.3", "SHA": SHA, "VERSION": "1.2.3",
             "IMAGE_OK": str(int(bool(fixture.get("image_ok")))),
             "PACKAGE_OK": str(int(bool(fixture.get("package_ok")))),
-            "ARTIFACT_READ_TOKEN": "fixture", "EXPECTED_ASSETS": assets,
+            "ARTIFACT_READ_TOKEN": "fixture", "POLICY_READ_TOKEN": "fixture",
+            "RUNNER_TEMP": tmp, "GITHUB_OUTPUT": str(root / "out"),
+            "LOADED_DRAFT": "0" if fixture.get("remote_not_draft") else "1",
+            "EXPECTED_ASSETS": assets,
             "EXPECTED_IMAGES": images, "EXPECTED_PACKAGES": packages,
         }
         result = subprocess.run(["bash", "-c", step], env=env, capture_output=True, text=True)
@@ -137,6 +168,8 @@ printf '{"version":"%s","gitHead":"%s"}\n' "$RELEASE_VERSION" "$RELEASE_SHA"
         assert (result.returncode == 0) == succeeds, (fixture, calls, result.stderr)
         assert ("--method PATCH" in calls) == publishes, calls
         assert ("--clobber asset-plugin.zip/plugin.zip" in calls) == asset_upload, calls
+        if step == PREPARE_WRITE:
+            assert ("release-please write" in calls) == succeeds, calls
 
 
 required = '["plugin.zip"]'
@@ -151,6 +184,12 @@ run({"artifact_sha": "c" * 40}, assets=required, succeeds=False, publishes=False
 run({"existing_asset": True}, assets=required, succeeds=True, publishes=True)
 run({"draft": False, "existing_asset": True}, assets=required, succeeds=True, publishes=False)
 run({"draft": False}, assets=required, succeeds=False, publishes=False)
+run({"draft": False, "immutable": False}, succeeds=False, publishes=False)
+run({"policy_enabled": False}, succeeds=False, publishes=False)
+run({"policy_denied": True}, succeeds=False, publishes=False)
+run({"moved_tag": True}, succeeds=False, publishes=False)
+run(succeeds=True, publishes=False, step=PREPARE_WRITE)
+run({"remote_not_draft": True}, succeeds=False, publishes=False, step=PREPARE_WRITE)
 run({"draft": False, "manifest_missing": True}, assets=required, succeeds=False, publishes=False)
 run(images='["ghcr.io/example/container"]', succeeds=False, publishes=False)
 run(packages='["@example/package"]', succeeds=False, publishes=False)
@@ -167,6 +206,7 @@ with tempfile.TemporaryDirectory() as directory:
     config = Path(directory) / "config.json"
     baseline = json.loads((ROOT / "release-please-config.json").read_text())
     for key in ("draft", "force-tag-creation", None):
+        case_count += 1
         candidate = json.loads(json.dumps(baseline))
         if key:
             candidate["packages"]["."][key] = False
@@ -175,4 +215,4 @@ with tempfile.TemporaryDirectory() as directory:
                                  env={**os.environ, "CONFIG_FILE": str(config)})
         assert (outcome.returncode == 0) == (key is None)
 
-print("23 draft preparation and finalization fixtures passed")
+print(f"{case_count} draft preparation and finalization fixtures passed")

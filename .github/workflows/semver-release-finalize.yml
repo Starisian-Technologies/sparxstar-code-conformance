@@ -31,7 +31,12 @@ on:
       app_client_id:
         type: string
         required: true
+      read_app_client_id:
+        type: string
+        required: true
     secrets:
+      read_app_private_key:
+        required: true
       app_private_key:
         required: true
 
@@ -57,9 +62,20 @@ jobs:
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
 
+      - name: Mint scoped read token for immutable-release policy
+        id: policy
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.read_app_client_id }}
+          private-key: ${{ secrets.read_app_private_key }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-administration: read
+
       - name: Verify and finalize release
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          POLICY_READ_TOKEN: ${{ steps.policy.outputs.token }}
           ARTIFACT_READ_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_VERSION: ${{ inputs.version }}
@@ -90,15 +106,18 @@ jobs:
           packages=$(validate_list "$EXPECTED_PACKAGES" "^@$owner/[a-z0-9][a-z0-9._-]*$")
           jq -e 'index("release-provenance.json") == null' <<< "$assets" > /dev/null
 
-          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object)
-          for attempt in {1..5}; do
-            type=$(jq -r .type <<< "$object")
-            oid=$(jq -r .sha <<< "$object")
-            [[ "$oid" =~ ^[0-9a-f]{40}$ ]]
-            [[ "$type" != tag ]] && break
-            object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$oid" --jq .object)
-          done
-          [[ "$type" == commit && "$oid" == "$RELEASE_SHA" ]]
+          verify_tag() {
+            object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object)
+            for attempt in {1..5}; do
+              type=$(jq -r .type <<< "$object")
+              oid=$(jq -r .sha <<< "$object")
+              [[ "$oid" =~ ^[0-9a-f]{40}$ ]]
+              [[ "$type" != tag ]] && break
+              object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$oid" --jq .object)
+            done
+            [[ "$type" == commit && "$oid" == "$RELEASE_SHA" ]]
+          }
+          verify_tag
 
           release=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
             jq -ce --arg tag "$RELEASE_TAG" --arg sha "$RELEASE_SHA" '
@@ -131,8 +150,11 @@ jobs:
             docker logout ghcr.io
           fi
           if jq -e 'length > 0' <<< "$packages" > /dev/null; then
-            printf '%s\n' '//npm.pkg.github.com/:_authToken=${ARTIFACT_READ_TOKEN}' > npmrc
-            chmod 600 npmrc
+            # npm expands the environment reference when reading this file.
+            # Leave the token out of the file and log output.
+            umask 077
+            printf '%s\n' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > npmrc
+            export NODE_AUTH_TOKEN="$ARTIFACT_READ_TOKEN"
             while IFS= read -r package; do
               npm --userconfig "$scratch/npmrc" --registry https://npm.pkg.github.com                 view "$package@$RELEASE_VERSION" version gitHead --json |
                 jq -e --arg sha "$RELEASE_SHA" --arg version "$RELEASE_VERSION"                   '.gitHead == $sha and .version == $version' > /dev/null
@@ -159,6 +181,7 @@ jobs:
               gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern release-provenance.json
               verify_manifest
             fi
+            jq -e '.immutable == true' <<< "$release" > /dev/null
             echo "Published release $RELEASE_TAG is complete." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -207,6 +230,17 @@ jobs:
             verify_manifest
           fi
 
+          if ! GH_TOKEN="$POLICY_READ_TOKEN" gh api "repos/$GITHUB_REPOSITORY/immutable-releases" |
+            jq -e '.enabled == true' > /dev/null; then
+            echo "::error::Immutable-release policy is disabled or could not be verified. The draft was left unpublished."
+            exit 1
+          fi
           gh api "$release_api" --jq .draft | grep -Fxq true
-          gh api --method PATCH "$release_api" -F draft=false --jq .draft | grep -Fxq false
+          verify_tag
+          gh api --method PATCH "$release_api" -F draft=false |
+            jq -e '.draft == false and .immutable == true' > /dev/null || {
+              echo "::error::GitHub did not confirm immutable publication for $RELEASE_TAG. Inspect the release before retrying."
+              exit 1
+            }
+          verify_tag
           echo "Published verified release $RELEASE_TAG at $RELEASE_SHA." >> "$GITHUB_STEP_SUMMARY"

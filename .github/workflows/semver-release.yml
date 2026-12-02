@@ -185,13 +185,70 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: release-please
+      - name: Install pinned release-please library without lifecycle scripts
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/release-please-library"
+          mkdir -p "$directory"
+          curl --fail --silent --show-error --location \
+            https://registry.npmjs.org/release-please/-/release-please-17.6.0.tgz \
+            --output "$directory/release-please.tgz"
+          checksum=$(openssl dgst -sha512 -binary "$directory/release-please.tgz" | openssl base64 -A)
+          [[ "$checksum" == ItzkkEBeEbKsCrx7N1QlADrCahoONA4WPlsOinSnXTkqUBIWlHC6+S28VJ9PaHy7ZPSJwSQsRuDjI0/HL5G6hw== ]]
+          cd "$directory"
+          npm install --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org ./release-please.tgz
+
+      - name: Create only release-please drafts
         id: rp
+        env:
+          RELEASE_TOKEN: ${{ steps.app-token.outputs.token }}
+          CONFIG_FILE: ${{ inputs.config_file }}
+          MANIFEST_FILE: ${{ inputs.manifest_file }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-please-library"
+          node <<'JS'
+          const { appendFileSync } = require('node:fs');
+          const { GitHub, Manifest } = require('release-please');
+          async function prepare() {
+            const { GITHUB_REPOSITORY, DEFAULT_BRANCH, CONFIG_FILE, MANIFEST_FILE, RELEASE_TOKEN, GITHUB_OUTPUT } = process.env;
+            const [owner, repo] = GITHUB_REPOSITORY.split('/');
+            const github = await GitHub.create({ owner, repo, defaultBranch: DEFAULT_BRANCH, token: RELEASE_TOKEN });
+            const manifest = await Manifest.fromManifest(github, DEFAULT_BRANCH, CONFIG_FILE, MANIFEST_FILE);
+            const packages = Object.keys(manifest.repositoryConfig);
+            const config = manifest.repositoryConfig['.'];
+            // Validate the same in-memory configuration that will perform the write.
+            // The separately validated checkout can be older than the target branch.
+            if (packages.length !== 1 || !config?.draft || !config.forceTag) {
+              throw new Error('Refusing release creation with a non-draft or non-root manifest.');
+            }
+            const releases = (await manifest.createReleases()).filter(Boolean);
+            if (!releases.length) {
+              appendFileSync(GITHUB_OUTPUT, 'release_created=false\n');
+              return;
+            }
+            if (releases.length !== 1) throw new Error('Expected one root release.');
+            const release = releases[0];
+            const { sha, tagName: tag, version } = release;
+            if (!/^[0-9a-f]{40}$/.test(sha) ||
+                !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(version) ||
+                tag !== `v${version}`) throw new Error('Invalid release-please outputs.');
+            appendFileSync(GITHUB_OUTPUT, `release_created=true\ntag_name=${tag}\nversion=${version}\nsha=${sha}\n`);
+          }
+          prepare().catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+          });
+          JS
+
+      - name: Maintain release-please pull requests
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: ${{ inputs.config_file }}
           manifest-file: ${{ inputs.manifest_file }}
+          skip-github-release: true
 
       - name: Verify draft and tagged source
         if: steps.rp.outputs.release_created == 'true'
