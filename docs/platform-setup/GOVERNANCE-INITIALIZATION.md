@@ -20,11 +20,11 @@ and report incomplete steps, evidence gaps and unresolved governing conflicts.
    workflow sharing; an organization installation alone is insufficient.
    Use only the existing authorized access mechanisms.
 3. **Verify snapshot distribution.** For a repository requiring snapshots,
-   check its approved entry in the [consumer list][consumers]. If it is absent,
-   report pending enrollment and route it through the authorized governance
-   PR process. Do not add any existing repository without a specific owner
-   assignment. Use the existing [Governance Snapshot Sync][sync] and inspect
-   the repository's delivery result. On its default branch confirm the
+   check eligibility using the [Governance Registry interface][gov-setup]
+   and the approved distribution App installation. Report pending or blocked
+   eligibility to Claude. Do not change an existing repository's installation
+   or topic without authorization. Use the existing [Governance Snapshot Sync][sync]
+   and inspect the repository's delivery result. On its default branch confirm the
    `SNAPSHOT` marker and all five compiled Markdown files listed in the
    [Governance Registry interface][gov-setup]. Do not edit generated files.
 4. **Register and verify specifications and contracts where applicable.**
@@ -34,7 +34,8 @@ and report incomplete steps, evidence gaps and unresolved governing conflicts.
    Producers use the existing registry registration or propose-back process.
    Consumers use the supported fetch or read mechanisms and verify resolved
    content, versions and applicable conformance. Follow each registry's setup
-   interface, including private workflow-sharing constraints. Never invent
+   interface, including its maintained fetch and propose examples and private
+   workflow-sharing constraints. Never invent
    IDs or consider a compiled snapshot a substitute for registration.
 5. **Install applicable callers.** Select maintained [caller templates][callers]
    for the actual repository type, including applicable standards, credential,
@@ -74,7 +75,6 @@ step and evidence. The `sparxstar-github-ops` connector is reserved for Claude.
 [completeness]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md
 [governance]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry
 [gov-setup]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/SETUP.md
-[consumers]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/config/governance-consumers.txt
 [sync]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/actions/workflows/governance-sync.yml
 [freshness]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/.github/workflows/check-governance-snapshot.yml
 [product]: https://github.com/Starisian-Technologies/sparxstar-product-specification-registry/blob/main/SETUP.md

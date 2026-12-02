@@ -54,7 +54,7 @@ on:
         description: 'Node.js version to use.'
         required: false
         type: string
-        default: '22'
+        default: '26'
       css-size-limit-kb:
         description: 'Max gzipped CSS bundle size in KB (CSS-BUNDLE-001, default 50).'
         required: false
