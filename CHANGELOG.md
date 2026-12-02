@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v2.0.0...v2.0.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ci:** avoid duplicate and unnecessary verification ([#94](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/94)) ([3f30fa0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/3f30fa078abc22d187fc4d36a70ab804c99966ec))
+* **deps:** override cross-spawn to the patched 7.x line (GHSA-ghv9-86vm-4v8m) ([#92](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/92)) ([be0b649](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/be0b64903c1c3d6c1ae7c2d4351ec8d2dc6ae3e6))
+
 ## [2.0.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v1.4.0...v2.0.0) (2026-12-02)
 
 
