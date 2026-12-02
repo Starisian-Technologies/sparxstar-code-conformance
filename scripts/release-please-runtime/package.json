@@ -1,0 +1,7 @@
+{
+  "name": "sparxstar-release-please-runtime",
+  "private": true,
+  "dependencies": {
+    "release-please": "17.6.0"
+  }
+}

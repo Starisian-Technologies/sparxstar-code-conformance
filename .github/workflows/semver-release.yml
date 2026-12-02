@@ -185,18 +185,23 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Install pinned release-please library without lifecycle scripts
+      - name: Install the locked release-please runtime
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
         run: |
           set -euo pipefail
+          [[ "${WORKFLOW_REPOSITORY,,}" == "starisian-technologies/sparxstar-code-conformance" ]]
+          [[ "$WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
           directory="$RUNNER_TEMP/release-please-library"
           mkdir -p "$directory"
-          curl --fail --silent --show-error --location \
-            https://registry.npmjs.org/release-please/-/release-please-17.6.0.tgz \
-            --output "$directory/release-please.tgz"
-          checksum=$(openssl dgst -sha512 -binary "$directory/release-please.tgz" | openssl base64 -A)
-          [[ "$checksum" == ItzkkEBeEbKsCrx7N1QlADrCahoONA4WPlsOinSnXTkqUBIWlHC6+S28VJ9PaHy7ZPSJwSQsRuDjI0/HL5G6hw== ]]
+          for manifest in package.json package-lock.json; do
+            curl --fail --silent --show-error --location \
+              "https://raw.githubusercontent.com/Starisian-Technologies/sparxstar-code-conformance/$WORKFLOW_SHA/scripts/release-please-runtime/$manifest" \
+              --output "$directory/$manifest"
+          done
           cd "$directory"
-          npm install --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org ./release-please.tgz
+          npm ci --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org
 
       - name: Create only release-please drafts
         id: rp
