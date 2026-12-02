@@ -437,6 +437,27 @@ This repository calls the same preparation and finalizer by local path.
 The floating `v1` alias remains frozen. Consumer callers use exact published
 immutable tags and look up the tag that contains both shared workflows.
 
+### Upgrading a v1 release caller to v2
+
+v2.0.0 changes the release workflow interface. A caller that only moves its
+pins from v1.4.0 or earlier fails workflow validation or leaves the release
+as an unpublished draft. Before moving the pins:
+
+1. In the release-please configuration, set `draft: true` and
+   `force-tag-creation: true` for the root package. The configuration may
+   contain only the root package (`"."`).
+2. Remove the `image_name`, `image_context` and `dockerfile` inputs from the
+   `semver-release.yml` call, and stop reading its `image` output.
+3. Move any container image build into a caller job, as described in step 2
+   of "Releases" above.
+4. Call `semver-release-finalize.yml` at the same tag as `semver-release.yml`,
+   with explicit `expected-assets`, `expected-images` and `expected-packages`
+   JSON lists, in both the normal and recovery paths. A repository with no
+   artifacts still calls the finalizer, with `[]` for each list.
+
+The [shared release caller](caller-templates/release.yml) shows the complete
+v2 wiring.
+
 ### When to release
 
 Ordinary pull requests merge as usual. A release is separate, and it is a
