@@ -12,5 +12,10 @@
     "stylelint": "^16.13.0",
     "stylelint-config-standard": "^37.0.0",
     "typescript": "^5.7.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"
+    }
   }
 }
