@@ -83,7 +83,7 @@ jobs:
 
   markdownlint:
     needs: changes
-    if: needs.changes.result == 'success'
+    if: needs.changes.outputs.code == 'true'
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/markdownlint.yml@RELEASE_TAG
     permissions:
       contents: read
