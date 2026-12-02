@@ -229,10 +229,9 @@ jobs:
     outputs:
       image: ${{ steps.push.outputs.image }}
     steps:
-      - name: Checkout the release-please commit
+      - name: Fetch repository and immutable tag refs
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ needs.release.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -247,12 +246,13 @@ jobs:
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
           [ "$RELEASE_TAG" = "v$RELEASE_VERSION" ]
-          [ "$(git rev-parse HEAD)" = "$RELEASE_SHA" ]
           tagged_sha=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
           if [ "$tagged_sha" != "$RELEASE_SHA" ]; then
             echo "::error::$RELEASE_TAG resolves to $tagged_sha, expected $RELEASE_SHA."
             exit 1
           fi
+          git checkout --detach "$tagged_sha"
+          [ "$(git rev-parse HEAD)" = "$RELEASE_SHA" ]
 
       - name: Build and push
         id: push
