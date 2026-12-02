@@ -15,7 +15,7 @@ fetch via MCP.
 -   **Product Specs:** `Starisian-Technologies/sparxstar-product-specification-registry`.
 -   **This repo:** `Starisian-Technologies/sparxstar-code-conformance` --- you are here. Standards, configs, workflows, matrices.
 
-See `docs/platform-setup/STARISIAN-GOVERNANCE-PLATFORM-SETUP.md` for the pinned `uses:` examples
+See `docs/platform-setup/GOVERNANCE-INITIALIZATION.md` for the pinned `uses:` examples
 for the first two repos — the names above are the ones to use for MCP fetches directly.
 
 If an MCP fetch for either of the first two repos returns 404: report the failure and the exact

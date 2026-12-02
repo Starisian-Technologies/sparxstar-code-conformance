@@ -617,6 +617,70 @@
       "exception_applicability": "Documented approval under §43 only where the requirement permits it.",
       "verification_limitations": "Static evidence cannot establish every action taken",
       "status": "manual"
+    },
+    {
+      "id": "COMP-GOV-INSTALLATION",
+      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#governance-installation-distribution-freshness-and-conformance",
+      "supporting_references": [
+        "https://github.com/Starisian-Technologies/sparxstar-code-conformance/blob/main/docs/platform-setup/GOVERNANCE-INITIALIZATION.md"
+      ],
+      "description": "Verify governance installation",
+      "repository_applicability": "Repositories with applicable governance obligations; snapshot evidence only where distribution applies",
+      "expected_conformance": "Verify every applicable integration and document exclusions",
+      "verification_category": "technical_assessment",
+      "applicable_verification_tier": "Determined by §33",
+      "required_evidence": "Repository instructions, App access, applicable registrations and caller checks",
+      "exception_applicability": "Document scope exclusions and applicable approved exceptions under §43.",
+      "verification_limitations": "A passing result for one governance state does not establish another.",
+      "status": "manual"
+    },
+    {
+      "id": "COMP-GOV-DISTRIBUTION",
+      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#governance-installation-distribution-freshness-and-conformance",
+      "supporting_references": [
+        "https://github.com/Starisian-Technologies/sparxstar-code-conformance/blob/main/docs/platform-setup/GOVERNANCE-INITIALIZATION.md"
+      ],
+      "description": "Verify governance distribution",
+      "repository_applicability": "Repositories with applicable governance obligations; snapshot evidence only where distribution applies",
+      "expected_conformance": "Confirm the approved consumer and actual default-branch delivery",
+      "verification_category": "partially_machine_verifiable",
+      "applicable_verification_tier": "Determined by §33",
+      "required_evidence": "Consumer entry, delivery run and generated files",
+      "exception_applicability": "Document scope exclusions and applicable approved exceptions under §43.",
+      "verification_limitations": "A passing result for one governance state does not establish another.",
+      "status": "manual"
+    },
+    {
+      "id": "COMP-GOV-FRESHNESS",
+      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#governance-installation-distribution-freshness-and-conformance",
+      "supporting_references": [
+        "https://github.com/Starisian-Technologies/sparxstar-code-conformance/blob/main/docs/platform-setup/GOVERNANCE-INITIALIZATION.md"
+      ],
+      "description": "Verify governance freshness at assignment start",
+      "repository_applicability": "Repositories with applicable governance obligations; snapshot evidence only where distribution applies",
+      "expected_conformance": "Verify current governing revisions and explain delivery pending within the configured grace",
+      "verification_category": "partially_machine_verifiable",
+      "applicable_verification_tier": "Determined by §33",
+      "required_evidence": "Default-branch snapshot revision, current registry revision, applicable external pins",
+      "exception_applicability": "Document scope exclusions and applicable approved exceptions under §43.",
+      "verification_limitations": "A passing result for one governance state does not establish another.",
+      "status": "manual"
+    },
+    {
+      "id": "COMP-GOV-CONFORMANCE",
+      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#governance-installation-distribution-freshness-and-conformance",
+      "supporting_references": [
+        "https://github.com/Starisian-Technologies/sparxstar-code-conformance/blob/main/docs/platform-setup/GOVERNANCE-INITIALIZATION.md"
+      ],
+      "description": "Verify governance conformance",
+      "repository_applicability": "Repositories with applicable governance obligations; snapshot evidence only where distribution applies",
+      "expected_conformance": "Assess actual repository behavior and evidence against applicable requirements",
+      "verification_category": "technical_assessment",
+      "applicable_verification_tier": "Determined by §33",
+      "required_evidence": "Applicable test and review evidence, exceptions and unresolved findings",
+      "exception_applicability": "Document scope exclusions and applicable approved exceptions under §43.",
+      "verification_limitations": "A passing result for one governance state does not establish another.",
+      "status": "manual"
     }
   ]
 }
