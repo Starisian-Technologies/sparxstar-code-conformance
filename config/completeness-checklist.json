@@ -165,7 +165,7 @@
     },
     {
       "id": "COMP-A11Y",
-      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#20-accessibility-and-testing",
+      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#accessibility-evidence",
       "supporting_references": [],
       "description": "Verify accessibility",
       "repository_applicability": "Repositories with applicable user interfaces",
@@ -179,7 +179,7 @@
     },
     {
       "id": "COMP-TEST-SCOPE",
-      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#20-accessibility-and-testing",
+      "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#applicable-testing-categories",
       "supporting_references": [],
       "description": "Verify applicable test categories",
       "repository_applicability": "Repositories with testable behavior",

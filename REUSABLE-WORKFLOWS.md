@@ -569,7 +569,9 @@ through its findings can pass `cost_policy: advisory` for a while.
    using the [high-risk dependency list](config/high-risk-dependencies.json).
    Current required checks and review gates stay in force. Until governing
    supersession is published, ADR-059 remains authoritative. Split incompatible dependencies into separate groups and process
-   urgent security updates outside the weekly version schedule.
+   urgent security updates outside the weekly version schedule. Suspend routine
+   automatic merges while main is red. Never release or deploy from a failing
+   default branch.
 
 `changed-paths.yml` reads the changed files from the GitHub compare API with
 the caller's token. Anything it cannot classify safely (a new branch, a manual
