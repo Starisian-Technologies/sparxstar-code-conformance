@@ -185,7 +185,8 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: Install the locked release-please runtime
+      - name: Fetch the locked release-please manifests
+        id: release-dependencies
         env:
           WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
           WORKFLOW_SHA: ${{ job.workflow_sha }}
@@ -200,8 +201,20 @@ jobs:
               "https://raw.githubusercontent.com/Starisian-Technologies/sparxstar-code-conformance/$WORKFLOW_SHA/scripts/release-please-runtime/$manifest" \
               --output "$directory/$manifest"
           done
-          cd "$directory"
-          npm ci --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org
+          echo "lock-hash=$(sha256sum "$directory/package-lock.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache release-please downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/release-please-npm-cache
+          key: release-please-npm-${{ runner.os }}-${{ steps.release-dependencies.outputs.lock-hash }}
+
+      - name: Install the locked release-please runtime
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-please-library"
+          npm ci --cache "$RUNNER_TEMP/release-please-npm-cache" \
+            --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org
 
       - name: Create only release-please drafts
         id: rp

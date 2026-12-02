@@ -46,6 +46,9 @@ if args[0] == "api":
         if case.get("policy_denied"):
             sys.exit(1)
         output = {"enabled": case.get("policy_enabled", True)}
+    elif args[1] == "--paginate" and "/actions/runs/" in args[-1]:
+        output = [{"jobs": [{"name": "plugin", "conclusion": case.get("producer", "success")},
+                            {"name": "finalize / finalize", "conclusion": "failure"}]}]
     elif "/actions/runs/" in args[1]:
         if "--jq" in args:
             print("4")
@@ -180,6 +183,7 @@ run({"author": "unapproved-author"}, succeeds=False, publishes=False)
 run(assets=required, succeeds=True, publishes=True, asset_upload=True)
 run(assets=required, run_id="92", succeeds=True, publishes=True, asset_upload=True)
 run({"download_failure": True}, assets=required, run_id="92", succeeds=False, publishes=False)
+run({"producer": "failure"}, assets=required, run_id="92", succeeds=False, publishes=False)
 run({"artifact_sha": "c" * 40}, assets=required, succeeds=False, publishes=False)
 run({"existing_asset": True}, assets=required, succeeds=True, publishes=True)
 run({"draft": False, "existing_asset": True}, assets=required, succeeds=True, publishes=False)

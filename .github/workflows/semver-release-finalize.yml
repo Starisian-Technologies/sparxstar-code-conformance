@@ -196,6 +196,18 @@ jobs:
                 (.event == "push" or .event == "workflow_dispatch") and
                 ((.id | tostring) == $current or .conclusion != null)
               ' > /dev/null
+            if [[ "$ARTIFACT_RUN_ID" != "$GITHUB_RUN_ID" ]]; then
+              # A prior finalizer may have failed after a successful build.
+              # A prior failed producer is not a valid recovery source.
+              GH_TOKEN="$ARTIFACT_READ_TOKEN" gh api --paginate --slurp \
+                "repos/$GITHUB_REPOSITORY/actions/runs/$ARTIFACT_RUN_ID/jobs?per_page=100&filter=latest" |
+                jq -e '
+                  [.[] | .jobs[]] | length > 0 and
+                  all(.[]; .conclusion == "success" or .conclusion == "skipped" or
+                    .conclusion == "neutral" or
+                    (.name | test("(^| / )finalize$")))
+                ' > /dev/null
+            fi
             manifest='{}'
             while IFS= read -r asset; do
               directory="asset-$asset"
