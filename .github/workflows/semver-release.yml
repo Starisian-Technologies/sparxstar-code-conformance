@@ -6,10 +6,8 @@
 #   2. runs release-please, which keeps CHANGELOG.md and opens or updates the
 #      release pull request from Conventional Commits;
 #   3. when that release pull request has just been merged, release-please
-#      creates the vX.Y.Z tag and the GitHub Release;
-#   4. if the caller ships a container image, builds it from the tagged commit
-#      and pushes it to GHCR tagged with the version (X.Y.Z) and the full
-#      40-character commit SHA, and nothing else (never `latest`).
+#      creates the vX.Y.Z tag and a draft GitHub Release. The caller builds
+#      artifacts and invokes semver-release-finalize.yml to publish.
 #
 # Versions are never written by hand. Hosts deploy a version tag and record
 # the commit (the SHA tag, or the image's org.opencontainers.image.revision
@@ -48,24 +46,6 @@ on:
         required: false
         type: string
         default: .release-please-manifest.json
-      image_name:
-        description: >
-          Container image name under ghcr.io/<owner>/. Empty (the default) means
-          the repository ships no image; only the tag and GitHub Release are
-          created.
-        required: false
-        type: string
-        default: ''
-      image_context:
-        description: Docker build context, relative to the repository root.
-        required: false
-        type: string
-        default: .
-      dockerfile:
-        description: Dockerfile path, relative to the repository root.
-        required: false
-        type: string
-        default: Dockerfile
       app_client_id:
         description: >
           Client ID of the contract-sync GitHub App, which opens release pull
@@ -81,7 +61,7 @@ on:
         required: true
     outputs:
       release_created:
-        description: "'true' when this run created a release."
+        description: "'true' when this run prepared a verified draft."
         value: ${{ jobs.release.outputs.release_created }}
       tag_name:
         description: The release tag (vX.Y.Z), when a release was created.
@@ -92,9 +72,6 @@ on:
       sha:
         description: Full commit SHA the release was tagged at.
         value: ${{ jobs.release.outputs.sha }}
-      image:
-        description: Pushed image by digest (registry/name@sha256:...), when an image was built.
-        value: ${{ jobs.image.outputs.image }}
 
 jobs:
   release:
@@ -186,6 +163,17 @@ jobs:
             exit 1
           fi
 
+      - name: Require draft preparation and immediate tag creation
+        env:
+          CONFIG_FILE: ${{ inputs.config_file }}
+        run: |
+          jq -e '
+            . as $config | .packages["."] as $root |
+            (if $root | has("draft") then $root.draft else $config.draft end) == true and
+            (if $root | has("force-tag-creation") then $root["force-tag-creation"] else $config["force-tag-creation"] end) == true and
+            (.packages | keys) == ["."]
+          ' "$CONFIG_FILE" > /dev/null
+
       - name: Mint App token (calling repository only)
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
@@ -197,117 +185,112 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
 
-      - name: release-please
+      - name: Fetch the locked release-please manifests
+        id: release-dependencies
+        env:
+          WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [[ "${WORKFLOW_REPOSITORY,,}" == "starisian-technologies/sparxstar-code-conformance" ]]
+          [[ "$WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          directory="$RUNNER_TEMP/release-please-library"
+          mkdir -p "$directory"
+          for manifest in package.json package-lock.json; do
+            curl --fail --silent --show-error --location \
+              "https://raw.githubusercontent.com/Starisian-Technologies/sparxstar-code-conformance/$WORKFLOW_SHA/scripts/release-please-runtime/$manifest" \
+              --output "$directory/$manifest"
+          done
+          echo "lock-hash=$(sha256sum "$directory/package-lock.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache release-please downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/release-please-npm-cache
+          key: release-please-npm-${{ runner.os }}-${{ steps.release-dependencies.outputs.lock-hash }}
+
+      - name: Install the locked release-please runtime
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-please-library"
+          npm ci --cache "$RUNNER_TEMP/release-please-npm-cache" \
+            --ignore-scripts --no-audit --no-fund --registry https://registry.npmjs.org
+
+      - name: Create only release-please drafts
         id: rp
+        env:
+          RELEASE_TOKEN: ${{ steps.app-token.outputs.token }}
+          CONFIG_FILE: ${{ inputs.config_file }}
+          MANIFEST_FILE: ${{ inputs.manifest_file }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release-please-library"
+          node <<'JS'
+          const { appendFileSync } = require('node:fs');
+          const { GitHub, Manifest } = require('release-please');
+          async function prepare() {
+            const { GITHUB_REPOSITORY, DEFAULT_BRANCH, CONFIG_FILE, MANIFEST_FILE, RELEASE_TOKEN, GITHUB_OUTPUT } = process.env;
+            const [owner, repo] = GITHUB_REPOSITORY.split('/');
+            const github = await GitHub.create({ owner, repo, defaultBranch: DEFAULT_BRANCH, token: RELEASE_TOKEN });
+            const manifest = await Manifest.fromManifest(github, DEFAULT_BRANCH, CONFIG_FILE, MANIFEST_FILE);
+            const packages = Object.keys(manifest.repositoryConfig);
+            const config = manifest.repositoryConfig['.'];
+            // Validate the same in-memory configuration that will perform the write.
+            // The separately validated checkout can be older than the target branch.
+            if (packages.length !== 1 || !config?.draft || !config.forceTag) {
+              throw new Error('Refusing release creation with a non-draft or non-root manifest.');
+            }
+            const releases = (await manifest.createReleases()).filter(Boolean);
+            if (!releases.length) {
+              appendFileSync(GITHUB_OUTPUT, 'release_created=false\n');
+              return;
+            }
+            if (releases.length !== 1) throw new Error('Expected one root release.');
+            const release = releases[0];
+            const { sha, tagName: tag, version } = release;
+            if (!/^[0-9a-f]{40}$/.test(sha) ||
+                !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(version) ||
+                tag !== `v${version}`) throw new Error('Invalid release-please outputs.');
+            appendFileSync(GITHUB_OUTPUT, `release_created=true\ntag_name=${tag}\nversion=${version}\nsha=${sha}\n`);
+          }
+          prepare().catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+          });
+          JS
+
+      - name: Maintain release-please pull requests
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           config-file: ${{ inputs.config_file }}
           manifest-file: ${{ inputs.manifest_file }}
+          skip-github-release: true
 
-      - name: Summary
+      - name: Verify draft and tagged source
         if: steps.rp.outputs.release_created == 'true'
         env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ steps.rp.outputs.tag_name }}
+          VERSION: ${{ steps.rp.outputs.version }}
           SHA: ${{ steps.rp.outputs.sha }}
-        shell: bash
-        run: |
-          {
-            echo "### Released ${TAG}"
-            echo ""
-            echo "- Commit: \`${SHA}\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  image:
-    name: Container image (version + commit)
-    needs: release
-    if: needs.release.outputs.release_created == 'true' && inputs.image_name != ''
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    outputs:
-      image: ${{ steps.push.outputs.image }}
-    steps:
-      - name: Fetch repository and immutable tag refs
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Verify release commit and tag
-        env:
-          RELEASE_SHA: ${{ needs.release.outputs.sha }}
-          RELEASE_TAG: ${{ needs.release.outputs.tag_name }}
-          RELEASE_VERSION: ${{ needs.release.outputs.version }}
-        shell: bash
         run: |
           set -euo pipefail
-          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
-          [ "$RELEASE_TAG" = "v$RELEASE_VERSION" ]
-          tagged_sha=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
-          if [ "$tagged_sha" != "$RELEASE_SHA" ]; then
-            echo "::error::$RELEASE_TAG resolves to $tagged_sha, expected $RELEASE_SHA."
-            exit 1
-          fi
-          git checkout --detach "$tagged_sha"
-          [ "$(git rev-parse HEAD)" = "$RELEASE_SHA" ]
-
-      - name: Build and push
-        id: push
-        env:
-          VERSION: ${{ needs.release.outputs.version }}
-          SHA: ${{ needs.release.outputs.sha }}
-          IMAGE_NAME: ${{ inputs.image_name }}
-          IMAGE_CONTEXT: ${{ inputs.image_context }}
-          DOCKERFILE: ${{ inputs.dockerfile }}
-          OWNER: ${{ github.repository_owner }}
-          SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
-          REGISTRY_USER: ${{ github.actor }}
-          REGISTRY_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' \
-            || { echo "::error::release version '$VERSION' is not a SemVer version usable as an image tag"; exit 1; }
-          echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' \
-            || { echo "::error::release commit '$SHA' is not a full 40-character SHA"; exit 1; }
-          echo "$IMAGE_NAME" | grep -Eq '^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*$' \
-            || { echo "::error::image_name '$IMAGE_NAME' is not a valid lowercase image name"; exit 1; }
-          repo="ghcr.io/${OWNER,,}/${IMAGE_NAME}"
-
-          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
-
-          # A released image tag is never rebuilt or moved (ADR-053 decision 4).
-          if docker manifest inspect "${repo}:${VERSION}" >/dev/null 2>&1; then
-            echo "::error::${repo}:${VERSION} already exists; a released image is never rebuilt (ADR-053)."
-            exit 1
-          fi
-
-          docker build \
-            --file "$DOCKERFILE" \
-            --label "org.opencontainers.image.version=${VERSION}" \
-            --label "org.opencontainers.image.revision=${SHA}" \
-            --label "org.opencontainers.image.source=${SOURCE_URL}" \
-            --tag "${repo}:${VERSION}" \
-            --tag "${repo}:${SHA}" \
-            "$IMAGE_CONTEXT"
-          push_out=$(docker push "${repo}:${VERSION}")
-          printf '%s\n' "$push_out"
-          docker push "${repo}:${SHA}"
-
-          # The registry digest, from the push itself (local RepoDigests can be empty).
-          sha256=$(printf '%s\n' "$push_out" | grep -oE 'digest: sha256:[0-9a-f]{64}' | tail -n1 | cut -d' ' -f2)
-          [ -n "$sha256" ] || { echo "::error::could not read the pushed digest for ${repo}:${VERSION}"; exit 1; }
-          digest="${repo}@${sha256}"
-          echo "image=${digest}" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Image ${repo}"
-            echo ""
-            echo "- Tags: \`${VERSION}\`, \`${SHA}\`"
-            echo "- Digest: \`${digest}\`"
-            echo ""
-            echo "Deploy the version tag and record the commit. Roll back by deploying the previous version tag."
-          } >> "$GITHUB_STEP_SUMMARY"
-          docker logout ghcr.io
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$TAG" == "v$VERSION" ]]
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object)
+          for attempt in {1..5}; do
+            type=$(jq -r .type <<< "$object")
+            oid=$(jq -r .sha <<< "$object")
+            [[ "$oid" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$type" != tag ]] && break
+            object=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$oid" --jq .object)
+          done
+          [[ "$type" == commit && "$oid" == "$SHA" ]]
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -e --arg tag "$TAG" --arg sha "$SHA" '
+              [.[][] | select(.tag_name == $tag)] |
+              length == 1 and .[0].draft and .[0].target_commitish == $sha' > /dev/null
+          echo "Prepared draft $TAG at $SHA." >> "$GITHUB_STEP_SUMMARY"

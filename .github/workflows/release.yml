@@ -1,47 +1,104 @@
-# ============================================================
-# Release — this repository's own caller of semver-release.yml (ADR-053)
-#
-# Replaces the retired manual release workflow. Nobody tags or writes a
-# release by hand: release-please opens a release pull request from
-# Conventional Commits; merging it creates the vX.Y.Z tag and the GitHub
-# Release. Find the current version from the latest GitHub Release, the latest
-# vX.Y.Z tag, or the top of CHANGELOG.md, never from a document.
-#
-# The reusable workflow is called by local path, so each release runs the
-# semver-release.yml on the commit being released. Consumers pin a tag
-# instead (caller-templates/release.yml).
-#
-# The floating `v1` alias is frozen at its last position. Nothing moves it
-# any more (ADR-053: a released tag is never moved); consumers pin exact tags.
-#
-# Credentials: the contract-sync App opens release pull requests so CI runs on
-# them, with no GITHUB_TOKEN fallback (ADR-054). This repo is public, so it reads
-# the organisation-level CONTRACT_SYNC_CLIENT_ID variable and
-# CONTRACT_SYNC_PRIVATE_KEY secret (cross-repo/cross-repo-access-and-installation.md).
-# ============================================================
-
 name: Release
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing authorized release tag
+        required: true
+        type: string
+      sha:
+        description: Verified full commit SHA of that tag
+        required: true
+        type: string
+      original_run_id:
+        description: Original release build run ID, or 0 when this run rebuilds assets or has none
+        required: true
+        type: string
 
-permissions: {}
+permissions:
+  contents: read
 
-# One release run at a time; never cancel one that may be tagging.
 concurrency:
   group: release
-  cancel-in-progress: false
+  queue: max
 
 jobs:
-  release:
+  prepare:
+    if: github.event_name == 'push'
     uses: ./.github/workflows/semver-release.yml
-    permissions:
-      contents: read         # checkout; release-please writes with the App token
-      packages: write        # declared by semver-release.yml's image job; a caller
-                             # must grant it even though no image is built here
     with:
-      image_name: ''         # this repository ships no container image
+      app_client_id: ${{ vars.CONTRACT_SYNC_CLIENT_ID }}
+    secrets:
+      app_private_key: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}
+
+  # Insert actual artifact-producing jobs here. They must depend on prepare,
+  # run only for a verified release SHA, and verify tag/commit before building.
+  # Include each required job in finalize.needs; do not use always() to publish
+  # after a failed or skipped required job. See REUSABLE-WORKFLOWS.md.
+
+  finalize:
+    needs: [prepare]
+    if: needs.prepare.outputs.release_created == 'true'
+    uses: ./.github/workflows/semver-release-finalize.yml
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    with:
+      tag: ${{ needs.prepare.outputs.tag_name }}
+      version: ${{ needs.prepare.outputs.version }}
+      sha: ${{ needs.prepare.outputs.sha }}
+      expected-assets: '[]'
+      expected-images: '[]'
+      expected-packages: '[]'
+      artifact-run-id: ${{ github.run_id }}
+      app_client_id: ${{ vars.CONTRACT_SYNC_CLIENT_ID }}
+    secrets:
+      app_private_key: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}
+
+  recovery-inputs:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.inputs.outputs.version }}
+      run-id: ${{ steps.inputs.outputs.run-id }}
+    steps:
+      - name: Validate recovery inputs
+        id: inputs
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.sha }}
+          OLD_RUN: ${{ inputs.original_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$OLD_RUN" =~ ^[0-9]+$ ]]
+          [[ "$OLD_RUN" != 0 ]] || OLD_RUN="$GITHUB_RUN_ID"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "run-id=$OLD_RUN" >> "$GITHUB_OUTPUT"
+
+  # When recovering expired downloadable artifacts, add a verified rebuild job
+  # here and to recovery.needs. Upload the same artifact schema in this run.
+  # Do not use this path to republish images or packages already present.
+  recovery:
+    needs: [recovery-inputs]
+    uses: ./.github/workflows/semver-release-finalize.yml
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    with:
+      tag: ${{ inputs.tag }}
+      version: ${{ needs.recovery-inputs.outputs.version }}
+      sha: ${{ inputs.sha }}
+      expected-assets: '[]'
+      expected-images: '[]'
+      expected-packages: '[]'
+      artifact-run-id: ${{ needs.recovery-inputs.outputs.run-id }}
       app_client_id: ${{ vars.CONTRACT_SYNC_CLIENT_ID }}
     secrets:
       app_private_key: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}

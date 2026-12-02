@@ -378,86 +378,64 @@ jobs:
 
 ## Releases (ADR-053)
 
-Every repository releases through one reusable workflow,
-`.github/workflows/semver-release.yml`, decided by ADR-053. It is separate
-from `standards.yml`: it runs on pushes to the default branch, not on pull
-requests.
+The [shared release caller](caller-templates/release.yml) prepares a draft,
+builds any required artifacts in caller jobs, and calls the shared finalizer.
+The release-please configuration must set `draft: true` and
+`force-tag-creation: true` for the root package. Keep the repository's
+release type, changelog and manifest. Adopt the two shared workflows at the
+same exact published immutable tag. Existing release PR rules and owner
+authorization apply. The finalizer only publishes a verified draft created
+by the repository-scoped contract-sync App.
 
-What it does:
+1. **Prepare.** On a default-branch push, release-please opens or updates
+   its release PR. On an authorized release PR merge it prepares the draft
+   and tag. Preparation verifies the exact tag, version and peeled commit.
+   Caller jobs consume `release_created`, `tag_name`, `version` and `sha`.
+2. **Build and publish required artifacts.** Each required caller job depends
+   on preparation and runs only when `release_created` is true. Check out the
+   verified `sha`, fetch the tag and verify it peels to that commit before
+   building. Never use an unverified event SHA or the current default branch.
+3. **Finalize.** Declare each required producer in `finalize.needs`. Use
+   normal success dependencies. Pass explicit JSON lists for
+   `expected-assets`, `expected-images` and `expected-packages` in both
+   normal and recovery calls. Use `[]` for each inapplicable category.
+   Documentation-only repositories still finalize. The finalizer checks
+   evidence before making the GitHub release public.
 
-- Validates `release-please-config.json` against ADR-053 (tags `vX.Y.Z`, one
-  root package, `bump-minor-pre-major: true`, a 0.x `initial-version`).
-- Runs release-please, which keeps `CHANGELOG.md` and opens or updates the
-  release pull request from Conventional Commits. Merging that pull request
-  creates the `vX.Y.Z` tag and the GitHub Release.
-- If `image_name` is set, builds the image from the tagged commit and pushes
-  it to `ghcr.io/<owner>/<image_name>` tagged with the version (`X.Y.Z`) and
-  the full commit SHA, with the matching OCI `version` and `revision` labels.
-  It never pushes `latest` and refuses to rebuild a version that already
-  exists. Hosts deploy the version tag and record the commit; rollback is the
-  previous version tag.
+| Artifact type | Producer and finalizer contract |
+| --- | --- |
+| Downloadable ZIP, checksum or other file | Upload each exact filename as a separate Actions artifact named `release-asset-<filename>`, containing the file and `provenance.json` with keys `asset`, `tag`, `sha` and `digest` (`sha256:<hex>`). List all required filenames in `expected-assets`. The finalizer verifies each digest, attaches each asset and preserves release provenance. |
+| Container image | Build from the verified SHA. Push to GHCR with the version and full SHA tags pointing at the same digest, and OCI source, revision and version labels. Declare the untagged `ghcr.io/<owner>/<image>` in `expected-images`. Verify matching provenance before reusing either existing tag, and never rebuild or move an existing version. Keep write permissions limited to the producer. |
+| GitHub Packages npm package | Publish the release version from the verified checkout with `gitHead` matching the release SHA. Declare its scoped name in `expected-packages`. The finalizer reads the exact package version and commit metadata. An existing version is reused only after verifying both fields. |
+| Multiple artifact types | Make finalization depend on all required producer jobs and declare every required artifact in its category. |
 
-Adopting it:
+Use the release tag, verified SHA and original artifact-producing run ID to
+recover an authorized draft on the default branch with the caller's
+`workflow_dispatch` path. Keep declarations identical in normal and recovery
+calls. If downloadable artifacts expired, add a recovery producer that
+verifies the tag and SHA, reproduces the required build, and uploads the same
+artifact names and provenance in the recovery run. Pass that run ID to the
+finalizer and make it depend on that producer. Recovery verifies images and
+packages already present without republishing them.
 
-1. Copy `caller-templates/release.yml` to `.github/workflows/release.yml`,
-   and `caller-templates/release-please-config.json` and
-   `caller-templates/.release-please-manifest.json` to the repository root.
-2. Replace `RELEASE_TAG` in the `uses:` line with this repository's latest
-   release tag that contains `semver-release.yml`. The template shows the
-   lookup command; do not copy a version from any document.
-3. In `release-please-config.json`, set `release-type` to the one that matches
-   the repository's package manifest (for example `node` for
-   `package.json`), so release-please keeps that manifest's `version`. Keep
-   `simple` if there is none.
-4. If the repository already has `vX.Y.Z` tags, seed the manifest once with
-   its latest tag (`git describe --tags --abbrev=0`, without the `v`).
-5. Set `image_name` if the repository ships a container image; otherwise
-   leave it empty. Keep `packages: write` either way: the image job declares
-   it, and a caller that grants less fails at startup. The caller's
-   `GITHUB_TOKEN` otherwise needs only `contents: read`.
-6. **Before the first run, check the repository's rulesets** (Settings →
-   Rules → Rulesets, plus any organisation ruleset that targets the
-   repository). If a ruleset that applies to all branches blocks force pushes
-   or requires code-scanning results, it must exclude `release-please--*`.
-   release-please force-updates that branch to a commit with no scan result
-   yet, so without the exclusion the first run fails with `Error updating ref
-   heads/release-please--branches--main`. If the exclusion is missing, tell
-   the owner in one line to exclude `release-please--*`, and wait. Do not
-   work around it: changing a ruleset is a repository admin action (owner
-   ruling, 2026-11-25). The release pull request's own checks still gate the
-   merge to the default branch (ADR-037).
-7. Remove any repository-local release or tagging workflow, and replace
-   hand-written version numbers in docs with instructions to look the version
-   up (latest GitHub Release, latest tag, or the top of `CHANGELOG.md`).
+The finalizer may replace same-named assets on an unpublished draft after
+verifying their replacements. For a published release, it verifies existing
+assets and provenance and reports incomplete releases as nonconformance.
+Leave immutable published objects and tags untouched.
+Confirm organization-wide immutable-release policy with independently
+verified administrative evidence before adoption. After publication, the
+finalizer reads the release with ordinary Contents read access and requires
+GitHub to confirm immutability. Failure is release nonconformance and blocks
+deployment. Leave the existing release and tag in place.
 
-Versioning:
+Release PR creation and finalization use contract-sync, scoped to the caller.
+Use the [access guide](cross-repo/cross-repo-access-and-installation.md) for
+credential availability. Repo-local artifact and package reads use the caller's
+read permissions. Publisher credentials belong in their applicable producer jobs.
 
-- Commits follow Conventional Commits; release-please derives the next
-  version and the `CHANGELOG.md` entry from them.
-- A new repository starts at 0.x and stays there until it is publicly live.
-- A repository that already has `vX.Y.Z` tags continues its line (step 4).
-
-Release pull requests opened with `GITHUB_TOKEN` do not run CI, so the merge
-gate (ADR-037) cannot pass on them. The contract-sync GitHub App opens them
-instead (ADR-054, resolving OQ-025). The template passes
-`vars.CONTRACT_SYNC_CLIENT_ID` as `app_client_id` and
-`secrets.CONTRACT_SYNC_PRIVATE_KEY` as `app_private_key`; the workflow mints a
-token for the calling repository only, with Contents and Pull requests write.
-Where those values come from (organisation level for a public repository,
-repository-level copies for a private one) is in
-[`cross-repo/cross-repo-access-and-installation.md`](cross-repo/cross-repo-access-and-installation.md).
-The App must be installed on the repository. Both values are required: the
-workflow fails rather than fall back to `GITHUB_TOKEN` (ADR-054 decision 3).
-Release images go to `ghcr.io` (ADR-055).
-
-This repository releases the same way: `.github/workflows/release.yml` calls
-`semver-release.yml` by local path. The manual tagging workflow that moved the
-floating `v1` alias is retired, and `v1` is frozen.
-
-`release-self-test.yml` proves the config check passes the template and
-fails each fixture in `fixtures/release/`, that this repository's own config
-conforms, that every action in `semver-release.yml` is pinned by full commit
-SHA, and that no caller template hand-writes a release of this repository.
+This repository calls the same preparation and finalizer by local path.
+The floating `v1` alias remains frozen. Consumer callers use exact published
+immutable tags and look up the tag that contains both shared workflows.
 
 ### When to release
 

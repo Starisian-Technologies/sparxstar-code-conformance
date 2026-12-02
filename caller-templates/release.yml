@@ -1,69 +1,109 @@
-# Drop this file into any consuming repo at:
-#   .github/workflows/release.yml
-# and copy, to the repository root:
-#   caller-templates/release-please-config.json   -> release-please-config.json
-#   caller-templates/.release-please-manifest.json -> .release-please-manifest.json
-#
-# ADR-053: every repository releases through this one workflow. Commits on the
-# default branch follow Conventional Commits; release-please keeps CHANGELOG.md
-# and opens a release pull request; merging it creates the vX.Y.Z tag and the
-# GitHub Release. Never tag, write a release, or edit a version by hand.
-#
-# Pin: replace RELEASE_TAG below with the latest release tag of
-# sparxstar-code-conformance that contains .github/workflows/semver-release.yml.
-# Look it up; do not copy a number from any document:
-#   gh api repos/Starisian-Technologies/sparxstar-code-conformance/releases \
-#     --jq '[.[] | select(.immutable and (.draft | not) and (.prerelease | not))][0].tag_name'
-# Only an immutable GitHub Release qualifies (one published after immutable
-# releases were enabled); a bare tag or an older release does not.
-# After that, caller-templates/dependabot.yml keeps the pin current by PR.
-#
-# Before 1.0.0: a breaking change bumps MINOR. Public go-live is a commit with
-# the footer `Release-As: 1.0.0`, approved by the owner (ADR-053).
-#
-# Before the first run, check the repository's rulesets: a ruleset on all
-# branches that blocks force pushes or requires code-scanning results must
-# exclude `release-please--*`, or the first run fails updating the release
-# branch (REUSABLE-WORKFLOWS.md "Releases (ADR-053)", step 6).
-#
-# A repository that already has vX.Y.Z tags: before the first run, set
-# .release-please-manifest.json to {".": "<latest tag without the v>"}, read
-# with `git describe --tags --abbrev=0`. From then on only release-please
-# writes it.
-
+# Install as .github/workflows/release.yml with the release-please config
+# and manifest templates. Replace both RELEASE_TAG placeholders with the
+# same published immutable Code Conformance tag containing both workflows.
+# This example is documentation-only. Keep explicit declarations in both
+# finalization paths when adding artifacts.
 name: Release
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing authorized release tag
+        required: true
+        type: string
+      sha:
+        description: Verified full commit SHA of that tag
+        required: true
+        type: string
+      original_run_id:
+        description: Original release build run ID, or 0 when this run rebuilds assets or has none
+        required: true
+        type: string
 
-# One release run at a time; never cancel one that may be tagging.
+permissions:
+  contents: read
+
 concurrency:
   group: release
-  cancel-in-progress: false
+  queue: max
 
 jobs:
-  release:
+  prepare:
+    if: github.event_name == 'push'
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/semver-release.yml@RELEASE_TAG
-    permissions:
-      contents: read         # checkout; release-please writes with the App token
-      packages: write        # push the image to GHCR. Keep it even with no image:
-                             # semver-release.yml's image job declares it, and a
-                             # caller that grants less fails at startup.
     with:
-      # Container image name under ghcr.io/<owner>/ (lowercase). Leave empty if
-      # the repository ships no image.
-      image_name: ''
-      # image_context: .
-      # dockerfile: Dockerfile
+      app_client_id: ${{ vars.CONTRACT_SYNC_CLIENT_ID }}
+    secrets:
+      app_private_key: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}
 
-      # Required. The contract-sync GitHub App opens release pull requests, so
-      # CI runs on them and the merge gate (ADR-037) can pass; there is no
-      # GITHUB_TOKEN fallback (ADR-054). Names from
-      # cross-repo/cross-repo-access-and-installation.md: a public repo reads
-      # the organisation-level values; a private repo needs repository-level
-      # copies. The App must be installed on this repository with Contents and
-      # Pull requests write. Images go to ghcr.io (ADR-055).
+  # Insert actual artifact-producing jobs here. They must depend on prepare,
+  # run only for a verified release SHA, and verify tag/commit before building.
+  # Include each required job in finalize.needs; do not use always() to publish
+  # after a failed or skipped required job. See REUSABLE-WORKFLOWS.md.
+
+  finalize:
+    needs: [prepare]
+    if: needs.prepare.outputs.release_created == 'true'
+    uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/semver-release-finalize.yml@RELEASE_TAG
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    with:
+      tag: ${{ needs.prepare.outputs.tag_name }}
+      version: ${{ needs.prepare.outputs.version }}
+      sha: ${{ needs.prepare.outputs.sha }}
+      expected-assets: '[]'
+      expected-images: '[]'
+      expected-packages: '[]'
+      artifact-run-id: ${{ github.run_id }}
+      app_client_id: ${{ vars.CONTRACT_SYNC_CLIENT_ID }}
+    secrets:
+      app_private_key: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}
+
+  recovery-inputs:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.inputs.outputs.version }}
+      run-id: ${{ steps.inputs.outputs.run-id }}
+    steps:
+      - name: Validate recovery inputs
+        id: inputs
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ inputs.sha }}
+          OLD_RUN: ${{ inputs.original_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$OLD_RUN" =~ ^[0-9]+$ ]]
+          [[ "$OLD_RUN" != 0 ]] || OLD_RUN="$GITHUB_RUN_ID"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "run-id=$OLD_RUN" >> "$GITHUB_OUTPUT"
+
+  # When recovering expired downloadable artifacts, add a verified rebuild job
+  # here and to recovery.needs. Upload the same artifact schema in this run.
+  # Do not use this path to republish images or packages already present.
+  recovery:
+    needs: [recovery-inputs]
+    uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/semver-release-finalize.yml@RELEASE_TAG
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    with:
+      tag: ${{ inputs.tag }}
+      version: ${{ needs.recovery-inputs.outputs.version }}
+      sha: ${{ inputs.sha }}
+      expected-assets: '[]'
+      expected-images: '[]'
+      expected-packages: '[]'
+      artifact-run-id: ${{ needs.recovery-inputs.outputs.run-id }}
       app_client_id: ${{ vars.CONTRACT_SYNC_CLIENT_ID }}
     secrets:
       app_private_key: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}
