@@ -54,10 +54,12 @@ jobs:
             fi
             echo "OK: $1"
           }
-          run_case "docs only"              false 'README.md\ndocs/guide.md\n' false '{"browser":false,"xml":false}'
-          run_case "governance snapshot"    false '.github/instructions/governance/rules.compiled.md\n' false '{"browser":false,"xml":false}'
-          run_case "licence only"           false 'LICENSE.md\npackages/x/LICENSE\n' false '{"browser":false,"xml":false}'
+          run_case "docs only"              false 'CHANGELOG.md\n' false '{"browser":false,"xml":false}'
+          run_case "governance snapshot"    false '.github/instructions/governance/review-rules.compiled.md\n' false '{"browser":false,"xml":false}'
+          run_case "licence only"           false 'LICENSE.md\npackages/x/LICENSE\n' true '{"browser":false,"xml":false}'
           run_case "code change"            false 'src/app.ts\n' true '{"browser":true,"xml":false}'
+          run_case "normative docs"         false 'docs/guide.md\nSECURITY.md\n' true '{"browser":false,"xml":false}'
+          run_case "local instructions"     false '.github/instructions/invariants.md\n' true '{"browser":false,"xml":false}'
           run_case "docs plus code"         false 'README.md\nsrc/app.ts\n' true '{"browser":true,"xml":false}'
           run_case "nested xml by name"     false 'config/phpcs/ruleset.xml\n' true '{"browser":false,"xml":true}'
           run_case "e2e only"               false 'e2e/login.spec.ts\n' true '{"browser":true,"xml":false}'

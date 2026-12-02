@@ -5,8 +5,7 @@
 # Reusable workflow. One small job, no checkout: it reads the changed file
 # list from the GitHub compare API with the caller's GITHUB_TOKEN and reports
 #   - code:    'true' unless EVERY changed file is docs-only
-#              (docs_only_globs: Markdown, docs/**, .github/instructions/**,
-#              licence files by default);
+#              (low-risk changelog and generated governance paths by default);
 #   - matches: a JSON object, one boolean per named filter in `filters`.
 #
 # Callers gate jobs at the JOB level, so required checks still report
@@ -53,7 +52,7 @@ on:
           browser jobs. A change made only of these sets code to 'false'.
         required: false
         type: string
-        default: '["**/*.md", "docs/**", ".github/instructions/**", "LICENSE*", "**/LICENSE*"]'
+        default: '["CHANGELOG.md", ".github/instructions/governance/SNAPSHOT", ".github/instructions/governance/adr-reference.compiled.md", ".github/instructions/governance/contracts.compiled.md", ".github/instructions/governance/invariants.compiled.md", ".github/instructions/governance/open-questions.compiled.md", ".github/instructions/governance/review-rules.compiled.md"]'
     outputs:
       code:
         description: "'true' unless every changed file is docs-only."
@@ -98,12 +97,12 @@ jobs:
           if [[ ! "$base" =~ ^[0-9a-f]{40}$ || ! "$head" =~ ^[0-9a-f]{40}$ || "$base" =~ ^0+$ ]]; then
             echo "all=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          if ! gh api "repos/${REPO}/compare/${base}...${head}" --jq '.files[].filename' > "$out" 2>/dev/null; then
+          if ! gh api "repos/${REPO}/compare/${base}...${head}" --jq '.files[] | .filename, (.previous_filename // empty)' > "$out" 2>/dev/null; then
             echo "::warning::compare API failed; treating every path as changed"
             echo "all=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           # The compare API returns at most 300 files: past that, assume all.
-          if [ "$(wc -l < "$out")" -ge 300 ]; then
+          if [ ! -s "$out" ] || [ "$(wc -l < "$out")" -ge 300 ]; then
             echo "all=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "all=false" >> "$GITHUB_OUTPUT"
@@ -161,7 +160,7 @@ jobs:
                 code, matches = True, {k: True for k in filters}
             else:
                 files = [l.strip() for l in open(os.environ['FILE_LIST']) if l.strip()]
-                code = any(not any_match(f, docs) for f in files)
+                code = not files or any(not any_match(f, docs) for f in files)
                 matches = {k: any(any_match(f, v) for f in files) for k, v in filters.items()}
             with open(os.environ['GITHUB_OUTPUT'], 'a') as fh:
                 fh.write(f"code={'true' if code else 'false'}\n")

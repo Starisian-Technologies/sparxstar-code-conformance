@@ -503,33 +503,24 @@ through its findings can pass `cost_policy: advisory` for a while.
    literal branch name under `push.branches` (normally `main`); no push trigger
    on other branches or on tags. Keep `workflow_dispatch` where it exists; publish from the release workflow (or the
    `release` event) instead of a tag push. *Checked (COST-001).*
-2. **Concurrency on every workflow.** Group by workflow and PR number or ref;
-   cancel in-progress runs for pull requests only:
+2. **Cancel superseded verification for the same pull request.** The CI caller
+   groups PR jobs by workflow identity and PR number. Each default-branch
+   verification run gets a separate group, so a newer push cannot discard it.
 
    ```yaml
    concurrency:
-     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+     group: ${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
    ```
 
-   A new push to a pull request cancels the older run of that pull request;
-   a run on the default branch is never cancelled. The check cannot evaluate
-   expressions, so it accepts a boolean (quoted or not) or one of these two
-   forms as written: `${{ github.event_name == 'pull_request' }}`, or
-   `${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}`.
-   The release workflow and anything that deploys never cancel
-   (`cancel-in-progress: false`), and nothing cancels a run on `main`.
-   Reusable workflows take the caller's concurrency and declare none of their
-   own (a called workflow sharing the caller's group would cancel itself).
-   *Checked (COST-002).*
-3. **Path filters at the job level, never on the `pull_request` trigger.**
-   A docs-only change (Markdown, `docs/**`, `.github/instructions/**`,
-   licences) runs no code, security or browser job. Every template starts
-   with one `changes` job calling `changed-paths.yml` (no checkout, one small
-   job) and gates each job on `needs.changes.outputs.code == 'true'`. A
-   skipped job still reports and counts as passing, so required checks never
-   leave a pull request waiting on a check that never runs. *Checked
-   (COST-003).*
+   Release and recovery use separate non-canceling queues with `queue: max`.
+   The verification workflow does not write drift records on PRs.
+3. **Classify changes at the job level.** Keep PR events for opened,
+   synchronize, reopened and ready-for-review. Skip ordinary verification
+   jobs on drafts. Low-risk changelog-only and exact generated governance
+   snapshot paths can skip code suites. Security-sensitive or governing
+   documents continue through applicable verification. Keep required CodeQL
+   and secret scanning independent of this classification.
 4. **CodeQL and other security scans: pull requests to `main` plus a weekly
    `schedule`, never on every push.** Use `caller-templates/codeql.yml`.
    GitHub's CodeQL *default setup* runs on every push to the default branch,

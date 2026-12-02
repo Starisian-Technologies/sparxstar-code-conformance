@@ -20,13 +20,14 @@ name: Starisian Standards
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 # CI cost rules: one run per PR or ref; cancel superseded runs on pull
 # requests only, never on main.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,6 +37,7 @@ jobs:
   # check that never runs. Add named `filters` for browser or database jobs,
   # and gate those on `fromJSON(needs.changes.outputs.matches).<name>`.
   changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/changed-paths.yml@RELEASE_TAG
     permissions:
       contents: read
@@ -96,7 +98,7 @@ jobs:
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/version-drift-enforcement.yml@RELEASE_TAG
     with:
       contract_ref: RELEASE_TAG
-      write_drift_record: true
+      write_drift_record: ${{ github.event_name == 'push' }}
     secrets:
       COMPOSER_RESOLVER_PRIVATE_KEY: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}
       CONTRACT_SYNC_PRIVATE_KEY: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}

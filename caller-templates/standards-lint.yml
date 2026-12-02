@@ -24,6 +24,7 @@ name: Lint
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -33,7 +34,7 @@ permissions:
 # CI cost rules: one run per PR or ref; cancel superseded runs on pull
 # requests only, never on main.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -43,6 +44,7 @@ jobs:
   # check that never runs. Add named `filters` for browser or database jobs,
   # and gate those on `fromJSON(needs.changes.outputs.matches).<name>`.
   changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/changed-paths.yml@RELEASE_TAG
     permissions:
       contents: read
