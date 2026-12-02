@@ -1,5 +1,10 @@
 # Starisian Technologies — Coding Standards
 
+The [completeness checklist](config/completeness-checklist.json) links verification
+requirements to their governing standard. The [high-risk dependency list](config/high-risk-dependencies.json)
+supports ADR-061 classification. Both are used for manual assessment pending
+authorized automation.
+
 > **Adopting these workflows? [`docs/platform-setup/SETUP.md`](./docs/platform-setup/SETUP.md) routes you; [`REUSABLE-WORKFLOWS.md`](./REUSABLE-WORKFLOWS.md) is the manual.**
 
 The organization-wide coding standards of Starisian Technologies. Read [`docs/standards-catalog.md`](docs/standards-catalog.md) first.
@@ -49,7 +54,7 @@ directories, lockfiles and `CHANGELOG.md`.
 |----|-------|-----|
 | DATA-001 | Every service repository has `docs/data-inventory.md` with these headings, at any level: **Personal data held**, **Purpose**, **Lawful basis**, **Retention**, **Storage location**, **Recipients**. | The Gambia's Personal Data Protection and Privacy Act, 2025: a service that holds personal data must be able to say what it holds, why, on what lawful basis, for how long, where, and who receives it. The inventory is that record, kept next to the code that changes it. |
 | TLS-001 | No database connection setting allows TLS without certificate verification. `sslmode` (including `PGSSLMODE`) must be `verify-full`; any other value is flagged (`disable`, `allow`, `prefer`, `require`, `verify-ca`), and so is `rejectUnauthorized` set to `false`. | Platform Security Standard: database traffic is encrypted *and* the server is verified. Without verification, TLS can be intercepted by anyone on the path, and personal data in transit is not protected as the Act requires. |
-| NEON-001 | No Neon host names (any host under the `neon.tech` domain) in configuration, code or docs, deploy docs included. | Neon is being retired. A remaining host name is a deployment that still depends on it, or a doc that would send someone to it. |
+| NEON-001 | The existing scanner flags matching host names in scanned configuration, code or docs. | The proposed completeness check applies to obsolete active references after a confirmed approved migration. Historical records remain valid evidence. |
 
 **Service repository.** A repository declares it in
 `.github/credential-policy.yml` (the same file as its deploy secrets):
@@ -66,8 +71,8 @@ personal data.
 **Not production.** TLS-001 skips files whose name marks them as local,
 development or test settings (`local`, `dev`, `development`, `test`,
 `testing` or `override` as a name part, for example `.env.local` or
-`docker-compose.override.yml`). NEON-001 has no such exception: Neon is
-leaving every environment.
+`docker-compose.override.yml`). The existing NEON-001 scanner has no corresponding environment filter. Its
+findings need migration and applicability evidence under the proposed check.
 
 **Docs-only changes.** Like every job in the templates, the check is skipped on
 a pull request that changes only docs (CI cost rules). It reads the whole

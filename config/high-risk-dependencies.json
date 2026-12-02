@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "authority": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/decisions/ADR-061-hybrid-dependabot-verification.md",
+  "classification": {
+    "match_basis": "Use the resolved dependency's function, ecosystem, dependency graph, and deployment role. A match in any category is high risk.",
+    "unclassified": "Assess before allowing the routine lane. Uncertain classification uses the highest plausible verification tier.",
+    "direct_and_transitive": true,
+    "required_verification_tier": "Full",
+    "changes_require_technical_authorization": true
+  },
+  "categories": [
+    {
+      "id": "runtime",
+      "includes": ["Language runtimes", "Interpreters", "Runtime engines required to execute deployed applications"]
+    },
+    {
+      "id": "container-base-image",
+      "includes": ["Images used as build or runtime bases in a deployment artifact"]
+    },
+    {
+      "id": "authentication",
+      "includes": ["Identity and authentication libraries", "Authorization and session libraries", "Token validation and authentication protocol libraries"]
+    },
+    {
+      "id": "cryptography",
+      "includes": ["Cryptographic primitives", "Signature and encryption libraries", "Key-management and certificate verification libraries"]
+    },
+    {
+      "id": "database-driver",
+      "includes": ["Database drivers", "Database connection and peer-verification clients"]
+    },
+    {
+      "id": "migration-tool",
+      "includes": ["Database schema migration tools", "Tools that apply persistent data migrations"]
+    },
+    {
+      "id": "web-framework",
+      "includes": ["Server-side and client-side production web frameworks"]
+    },
+    {
+      "id": "security-tool",
+      "includes": ["Security scanners", "Secret scanners", "Security checks used for merge, deployment or release decisions"]
+    }
+  ]
+}
