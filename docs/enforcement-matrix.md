@@ -30,6 +30,7 @@ This document maps every enforceable rule in the Starisian Technologies standard
 | Node / Server-side JS | [node-standard.md](node-standard.md) |
 | CSS / Build Limits | [css-standard.md](css-standard.md) |
 | Media / Audio / TUS | [media-upload-standard.md](media-upload-standard.md) |
+| Internationalization | [internationalization-standard.md](internationalization-standard.md) |
 
 ---
 
@@ -208,7 +209,32 @@ This document maps every enforceable rule in the Starisian Technologies standard
 
 ---
 
-# 12. CI Pipeline Stages and Order
+# 12. Internationalization Enforcement
+
+Every row is SPECIFIED: no shared workflow checks it yet. Modes apply once a gate ships.
+
+| Rule | Tool | Stage | draft | dev | prod |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| **I18N-001** User-facing strings externalized through the stack's i18n API; no sentence fragments joined | `WordPress.WP.I18n` in `config/phpcs/starisian-strict.xml` (text domain, literals, placeholders; not hardcoded strings) runs only if the repo's phpcs config includes it; otherwise documented review | Lint | (W) | (B) | (B) |
+| **I18N-002** UTF-8 everywhere; `utf8mb4` for MySQL/MariaDB | Documented review + supplementary-plane round-trip test (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-003** Unicode-safe processing: original content recoverable; grapheme-aware length and truncation; no silent removal of diacritics or tone marks | Documented review + fixture tests (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-004** Normalization only for derived values, in a declared form; no compatibility form (NFKC/NFKD) on original content | Documented review + round-trip and equivalence tests (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-005** BCP 47 language tags; script subtags kept where needed | Tag validation tests (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-006** Language never determines nationality, residence, currency, religion or jurisdiction; geography is not conclusive | Documented review | Review gate / Test | (W) | (B) | (B) |
+| **I18N-007** Locale-aware formatting of numbers, dates, times, lists, units and currency | Documented review + two-locale tests (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-008** Plural-aware messages; reorderable placeholders; translator comments | `WordPress.WP.I18n` (PHP, same scope limit as I18N-001); documented review for JS/TS | Lint | (W) | (B) | (B) |
+| **I18N-009** Locale-aware collation for user-visible sorting | Documented review + collation test (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-010** Instants in UTC; calendar-only dates and local schedules not converted | Documented review + multi-time-zone tests (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-011** Exact, locale-independent money arithmetic; ISO 4217 code with every amount | Documented review + rounding tests (per-repo) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-012** CSS logical properties for direction-dependent layout; `dir` set | Documented review + RTL rendering test where RTL is supported; no shared Stylelint rule (plugin needs vendor approval) | Review gate / Test | (W) | (B) | (B) |
+| **I18N-013** `lang` on `<html>` and on content in another language | axe-core `html-has-lang`, `html-lang-valid`, `valid-lang` where a repo runs axe-core; no shared gate (Catalog #7) | E2E test | (W) | (B) | (B) |
+| **I18N-014** Offline features carry their translation resources; missing translations fall back to the source language | Offline E2E test (per-repo) | E2E test | (W) | (B) | (B) |
+| **I18N-015** WCAG 2.2 Level AA; 48 × 48 CSS px touch targets | axe-core in E2E + documented review; no shared gate (Catalog #7) | E2E test | (W) | (B) | (B) |
+| **I18N-016** Localization tests: fallback, text expansion, combining marks, RTL where supported | Documented review that tests exist and run | Review gate / Test | (W) | (B) | (B) |
+
+---
+
+# 13. CI Pipeline Stages and Order
 
 All repositories governed by Starisian Technologies standards run CI in the following stage order. Later stages do not run if earlier stages fail.
 

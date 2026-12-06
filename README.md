@@ -89,13 +89,14 @@ The standards are split into a language-agnostic handbook and per-language imple
 
 | Document | Purpose |
 | :---- | :---- |
-| [docs/standards-catalog.md](docs/standards-catalog.md) | **Master catalog** — foundational principles, 16 domain standards (✅ / ⚠️ / ❌), the four delivery layers, and the build sequence. Read this first |
+| [docs/standards-catalog.md](docs/standards-catalog.md) | **Master catalog** — foundational principles, 17 domain standards (✅ / ⚠️ / ❌), the four delivery layers, and the build sequence. Read this first |
 | [docs/standards-handbook.md](docs/standards-handbook.md) | Language-agnostic law — system modes, determinism, no silent failure, bounded execution, idempotency, provider abstraction, caching, concurrency, source of truth, deployment safety, data lifecycle |
 | [docs/php-wordpress-standard.md](docs/php-wordpress-standard.md) | PHP + WordPress implementation — strict typing, namespacing, input discipline, DB rules, multisite, object caching, plugin architecture |
 | [docs/javascript-react-standard.md](docs/javascript-react-standard.md) | JavaScript + React implementation — execution budget, event throttling, API discipline, offline-first PWA, React architecture |
 | [docs/node-standard.md](docs/node-standard.md) | Node.js / server-side JS — TypeScript strict mode, HTTP server standards, DB access, async job processing, structured logging |
 | [docs/css-standard.md](docs/css-standard.md) | CSS / build limits — bundle size caps, prohibited properties, design tokens, accessibility, build pipeline |
 | [docs/media-upload-standard.md](docs/media-upload-standard.md) | Audio, video, and TUS upload — capture constraints, codec limits, chunked upload, atomicity, server-side processing |
+| [docs/internationalization-standard.md](docs/internationalization-standard.md) | Internationalization code conformance — externalized strings, Unicode-safe text, normalization, BCP 47, locale formatting, plurals, collation, dates, money, writing direction, WCAG 2.2 AA |
 | [docs/enforcement-matrix.md](docs/enforcement-matrix.md) | Enforcement matrix — maps every rule to the tool that enforces it and the CI stage where it runs |
 | [docs/STD-TOOLCHAIN-001.md](docs/STD-TOOLCHAIN-001.md) | Toolchain standard — three-axis versioning, profile definitions, exception process, bucket classification |
 | [docs/architecture-overview.md](docs/architecture-overview.md) | Architecture boundaries, delivery flow, and repository non-goals |

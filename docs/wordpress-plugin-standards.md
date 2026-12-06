@@ -88,9 +88,11 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 
 * Support multi‑script names (e.g., N’Ko) and diacritics; never strip accents in storage.
 
+* The [Internationalization Code Conformance Standard](internationalization-standard.md) applies in full.
+
 ---
 
-## 5) Accessibility (WCAG 2.1 AA)
+## 5) Accessibility (WCAG 2.2 AA)
 
 * Semantic HTML; ARIA only to supplement.
 
@@ -126,7 +128,7 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 
 ## 8) UX for Low‑Literacy & Rural Users
 
-* Short labels, large tappable targets (≥ 44×44 px), icon+text buttons.
+* Short labels, large tappable targets (≥ 48 × 48 CSS px), icon+text buttons.
 
 * Minimal typing; prefer selects, toggles, or guided steps.
 
@@ -274,7 +276,7 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 
 * [ ] Offline queue & chunked upload pass 2G/3G tests; resume after drop.
 
-* [ ] WCAG 2.1 AA checks: keyboard, focus, labels, contrast.
+* [ ] WCAG 2.2 AA checks: keyboard, focus, labels, contrast.
 
 * [ ] i18n complete; text domain loaded; no hardcoded strings.
 

@@ -161,3 +161,28 @@ regenerated, read from the lock rather than assumed. Recorded in
 3. Should the pinned version be declared in each repo (`config.platform`, a
    toolchain file) so CI and contributors resolve it the same way, rather than
    each reader inspecting the lock?
+
+## OQ-010 — Internationalization Code Conformance Standard: source ADR is Proposed
+
+**Status:** OPEN — owner assignment 2026-12-06; source ADR not yet Accepted.
+
+**Context.** [`docs/internationalization-standard.md`](docs/internationalization-standard.md)
+implements ADR-064 decision 7 in the architecture governance registry. ADR-064 records
+the owner's rulings of 2026-12-06 but its status is Proposed, because the policy it
+adopts is still a Draft awaiting approval. The owner assigned the standard to this
+repository on 2026-12-06.
+
+**Current treatment.** Every rule is SPECIFIED. No rule may be promoted to ENFORCED
+until ADR-064 is Accepted and a shared workflow checks the rule.
+
+**Open:**
+
+1. Shared gates. Which rules should get a shared check first? Candidates need no new
+   dependency: `WordPress.WP.I18n` in a shared PHP gate, and the axe-core language
+   rules once an accessibility gate ships (Catalog #7).
+2. Logical properties (I18N-012). No core Stylelint rule can tell which physical
+   `left` or `right` depends on writing direction. A plugin needs vendor approval;
+   a blanket disallow list would break consuming repositories.
+3. Touch targets. This PR aligned `docs/css-standard.md` (44 px, citing WCAG 2.5.5,
+   which is Level AAA) with Foundational Principle 2 (48 px). Confirm 48 × 48 CSS px
+   as the organization floor.

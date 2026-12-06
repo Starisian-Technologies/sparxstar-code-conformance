@@ -15,9 +15,9 @@
 These are not documents; they are constraints every domain standard must satisfy.
 
 1. **Low-resource first.** Built for the lowest bandwidth, weakest device, least infrastructure. Performance budgets are law, not goals.
-2. **Mobile-first.** 360px is the first viewport, not a breakpoint. Touch targets ≥ 48px, readable type floors, single-column-first layout.
+2. **Mobile-first.** 360px is the first viewport, not a breakpoint. Touch targets ≥ 48 × 48 CSS px, readable type floors, single-column-first layout.
 3. **Offline-first.** Network is an enhancement. Critical data in IndexedDB with eviction policy; resumable uploads only; visible sync state.
-4. **Accessible by default.** WCAG 2.1 AA floor, automated a11y testing in E2E, keyboard-completeness, contrast minimums.
+4. **Accessible by default.** WCAG 2.2 AA floor, automated a11y testing in E2E, keyboard-completeness, contrast minimums.
 5. **No silent failure.** Defined error + internal logging, everywhere.
 6. **Secure by default.** Parameterized everything, fail closed, no secrets in code, prefixed globals.
 
@@ -44,7 +44,7 @@ These are not documents; they are constraints every domain standard must satisfy
 | 15 | Package management | active (first complete) | pnpm enforcement workflow (`pnpm-enforcement.yml`) |
 | 15a | WordPress plugin compliance | specified (shared workflow retired 2026-11-25, owner ruling) | WP-001; no shared Plugin Check workflow ships |
 | 15b | PHP / JS / CSS / formatting / docs CI | active | `php-enforcement.yml` (PHP), `js-standards.yml`, `css-standards.yml`, `formatting.yml`, `markdownlint.yml` |
-| 16 | Internationalization basics | missing | No hardcoded strings, UTF-8, BCP-47, ICU format |
+| 16 | Internationalization (code conformance) | doc exists ([`internationalization-standard.md`](internationalization-standard.md), ADR-064, OQ-010); all rules SPECIFIED | `WordPress.WP.I18n` in the shipped phpcs config (partial); axe-core language rules where a repo runs them; no shared gate |
 | 17 | Python | doc exists (`python-standard.md`), tooling pending | `ruff`, `mypy` strict, `uv` (pending ADR) |
 
 ---
