@@ -38,6 +38,7 @@ This handbook encodes the HOW. The WHY / WHAT — architecture decisions (ADR-NN
 | CSS / Build Limits | [css-standard.md](css-standard.md) |
 | Media / Audio / TUS | [media-upload-standard.md](media-upload-standard.md) |
 | Python (audio pipelines & async jobs) | [python-standard.md](python-standard.md) |
+| Internationalization | [internationalization-standard.md](internationalization-standard.md) |
 | Enforcement Matrix | [enforcement-matrix.md](enforcement-matrix.md) |
 
 ---

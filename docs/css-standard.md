@@ -115,7 +115,8 @@ All visual values (colors, spacing, radii, type scale) must be expressed as CSS 
 
 - (M) Mobile-first — base styles target smallest screen, media queries expand upward
 - (M) Breakpoints expressed as named custom media tokens (for example via `@custom-media` and a build step such as PostCSS Custom Media) — never hard-coded magic numbers in media queries
-- (M) Touch targets minimum 44 × 44 CSS pixels (WCAG 2.5.5)
+- (M) Touch targets minimum 48 × 48 CSS pixels ([Foundational Principle 2](standards-catalog.md); exceeds WCAG 2.2 SC 2.5.8)
+- (M) Direction-dependent layout uses logical properties ([I18N-012](internationalization-standard.md))
 - (X) Fixed pixel layouts that do not adapt to viewport
 - (X) `vh` units for critical layout heights without fallback (iOS Safari viewport quirk)
 
@@ -224,7 +225,7 @@ body {
   - No unknown properties
   - No duplicate selectors
   - No empty rules
-  - Consistent property order (logical properties preferred)
+  - Consistent property order
   - No vendor prefixes in source (use PostCSS autoprefixer in build pipeline)
 
 ---
