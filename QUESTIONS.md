@@ -164,7 +164,7 @@ regenerated, read from the lock rather than assumed. Recorded in
 
 ## OQ-010 — Internationalization Code Conformance Standard: source ADR is Proposed
 
-**Status:** OPEN — owner assignment 2026-12-06; source ADR not yet Accepted.
+**Status:** OPEN — assignment closed 2026-12-07; source ADR not yet Accepted.
 
 **Context.** [`docs/internationalization-standard.md`](docs/internationalization-standard.md)
 implements ADR-064 decision 7 in the architecture governance registry. ADR-064 records
@@ -175,14 +175,36 @@ repository on 2026-12-06.
 **Current treatment.** Every rule is SPECIFIED. No rule may be promoted to ENFORCED
 until ADR-064 is Accepted and a shared workflow checks the rule.
 
-**Open:**
+**Assignment closed, 2026-12-07 (owner instruction).** The standard is retained as
+merged. Its scope is not expanded. No tooling, enforcement mechanism or design
+requirement is added under this assignment. Existing approved accessibility,
+security and coding requirements still apply.
 
-1. Shared gates. Which rules should get a shared check first? Candidates need no new
-   dependency: `WordPress.WP.I18n` in a shared PHP gate, and the axe-core language
-   rules once an accessibility gate ships (Catalog #7).
-2. Logical properties (I18N-012). No core Stylelint rule can tell which physical
-   `left` or `right` depends on writing direction. A plugin needs vendor approval;
-   a blanket disallow list would break consuming repositories.
-3. Touch targets. This PR aligned `docs/css-standard.md` (44 px, citing WCAG 2.5.5,
-   which is Level AAA) with Foundational Principle 2 (48 px). Confirm 48 × 48 CSS px
-   as the organization floor.
+**Open questions:**
+
+1. ADR-064 is Proposed. The standard's rules have no Accepted source until it is
+   Accepted.
+2. Touch-target size is unresolved and is left to the organization's design
+   standards initiative. The documents disagree today: Foundational Principle 2
+   in `docs/standards-catalog.md` says 48 px; `docs/css-standard.md` §4 and
+   `docs/wordpress-plugin-standards.md` §8 say 44 × 44 px; and `css-standard.md`
+   cites WCAG 2.5.5, which is a Level AAA criterion (the Level AA criterion in
+   WCAG 2.2 is 2.5.8). This repository leaves the text as it was until that
+   initiative decides.
+3. The normalization form for derived values (I18N-004) is set by the governing
+   contract or specification. None is recorded yet.
+
+**Technical deficiencies (recorded, not scheduled):**
+
+1. No shared workflow checks any I18N rule; all are SPECIFIED.
+2. `WordPress.WP.I18n` in `config/phpcs/starisian-strict.xml` checks text domains,
+   literals, placeholders and translator comments, but not hardcoded strings. It
+   runs only where a consuming repository's phpcs config includes it.
+3. No shared ESLint rule checks internationalization in JS/TS.
+4. No shared Stylelint rule checks logical properties (I18N-012). No core rule can
+   tell which physical `left` or `right` depends on writing direction.
+5. No shared accessibility gate ships (Catalog #7), so the axe-core language rules
+   (I18N-013) and WCAG 2.2 AA checks (I18N-015) run only where a repository runs
+   axe-core itself.
+6. No check covers Unicode normalization, collation, date handling or money
+   arithmetic (I18N-003, I18N-004, I18N-009 to I18N-011).

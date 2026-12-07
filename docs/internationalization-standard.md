@@ -239,8 +239,8 @@ tell which `left` or `right` depends on direction, and a plugin needs vendor app
 ### I18N-015 WCAG 2.2 Level AA
 
 - (M) User-interface code meets WCAG 2.2 Level AA.
-- (M) Touch targets meet the 48 × 48 CSS pixel floor in [Foundational Principle 2](standards-catalog.md).
-  This exceeds WCAG 2.2 success criterion 2.5.8 (Target Size, Minimum).
+- This standard sets no touch-target size or other design dimension. Those are left to the
+  organization's design standards (see OQ-010).
 
 **Verification:** automated axe-core tests in end-to-end runs, plus documented review for criteria
 that automation cannot check (keyboard completeness, focus order, meaningful labels).
