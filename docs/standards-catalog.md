@@ -15,7 +15,7 @@
 These are not documents; they are constraints every domain standard must satisfy.
 
 1. **Low-resource first.** Built for the lowest bandwidth, weakest device, least infrastructure. Performance budgets are law, not goals.
-2. **Mobile-first.** 360px is the first viewport, not a breakpoint. Touch targets ≥ 48 × 48 CSS px, readable type floors, single-column-first layout.
+2. **Mobile-first.** 360px is the first viewport, not a breakpoint. Touch targets ≥ 48px, readable type floors, single-column-first layout.
 3. **Offline-first.** Network is an enhancement. Critical data in IndexedDB with eviction policy; resumable uploads only; visible sync state.
 4. **Accessible by default.** WCAG 2.2 AA floor, automated a11y testing in E2E, keyboard-completeness, contrast minimums.
 5. **No silent failure.** Defined error + internal logging, everywhere.

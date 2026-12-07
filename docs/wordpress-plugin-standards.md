@@ -128,7 +128,7 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 
 ## 8) UX for Low‑Literacy & Rural Users
 
-* Short labels, large tappable targets (≥ 48 × 48 CSS px), icon+text buttons.
+* Short labels, large tappable targets (≥ 44×44 px), icon+text buttons.
 
 * Minimal typing; prefer selects, toggles, or guided steps.
 

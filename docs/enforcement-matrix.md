@@ -229,7 +229,7 @@ Every row is SPECIFIED: no shared workflow checks it yet. Modes apply once a gat
 | **I18N-012** CSS logical properties for direction-dependent layout; `dir` set | Documented review + RTL rendering test where RTL is supported; no shared Stylelint rule (plugin needs vendor approval) | Review gate / Test | (W) | (B) | (B) |
 | **I18N-013** `lang` on `<html>` and on content in another language | axe-core `html-has-lang`, `html-lang-valid`, `valid-lang` where a repo runs axe-core; no shared gate (Catalog #7) | E2E test | (W) | (B) | (B) |
 | **I18N-014** Offline features carry their translation resources; missing translations fall back to the source language | Offline E2E test (per-repo) | E2E test | (W) | (B) | (B) |
-| **I18N-015** WCAG 2.2 Level AA; 48 × 48 CSS px touch targets | axe-core in E2E + documented review; no shared gate (Catalog #7) | E2E test | (W) | (B) | (B) |
+| **I18N-015** WCAG 2.2 Level AA (code level; no design dimensions) | axe-core in E2E + documented review; no shared gate (Catalog #7) | E2E test | (W) | (B) | (B) |
 | **I18N-016** Localization tests: fallback, text expansion, combining marks, RTL where supported | Documented review that tests exist and run | Review gate / Test | (W) | (B) | (B) |
 
 ---
