@@ -44,6 +44,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/pnpm-enforcement.yml@RELEASE_TAG
+    permissions:   # Block E: private org npm packages install with GITHUB_TOKEN
+      contents: read
+      packages: read
     with:
       enforcement_mode: advisory
     secrets:

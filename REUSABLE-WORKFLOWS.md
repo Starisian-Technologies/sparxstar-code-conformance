@@ -458,6 +458,18 @@ as an unpublished draft. Before moving the pins:
 The [shared release caller](caller-templates/release.yml) shows the complete
 v2 wiring.
 
+### Upgrading pnpm and CSS enforcement callers for private npm packages
+
+From the release that adds private npm package installs (Block E of the
+[access guide](cross-repo/cross-repo-access-and-installation.md)),
+`pnpm-enforcement.yml` and `css-enforcement.yml` request `packages: read` on
+their job. A reusable workflow cannot get more than its caller allows. If your
+calling workflow sets `permissions:` at the top or on the `pnpm` or `css` job,
+add `packages: read` there before moving the pin, as the
+[caller templates](caller-templates/) do. Otherwise the run fails at startup.
+A caller with no `permissions:` block uses the default token and needs no
+change.
+
 ### When to release
 
 Ordinary pull requests merge as usual. A release is separate, and it is a
