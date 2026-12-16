@@ -46,6 +46,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/pnpm-enforcement.yml@RELEASE_TAG
+    permissions:   # Block E: private org npm packages install with GITHUB_TOKEN
+      contents: read
+      packages: read
     with:
       enforcement_mode: advisory
     secrets:
@@ -68,6 +71,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/css-enforcement.yml@RELEASE_TAG
+    permissions:   # Block E: private org npm packages install with GITHUB_TOKEN
+      contents: read
+      packages: read
     with:
       repo_type: wp-plugin
       profile_version: v1
