@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v2.0.1...v3.0.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ci:** pnpm-enforcement.yml and css-enforcement.yml now request packages: read on their job. A caller that sets permissions: at the top or on the pnpm or css job must add packages: read there before moving the pin, or the run fails at startup. Callers with no permissions: block need no change.
+
+### Bug Fixes
+
+* **ci:** install private org npm packages in pnpm and CSS enforcement ([#103](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/103)) ([d13d133](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/d13d1331bee8b5aca66d3f06e1d981f048a8cb53))
+
 ## [2.0.1](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v2.0.0...v2.0.1) (2026-12-02)
 
 
