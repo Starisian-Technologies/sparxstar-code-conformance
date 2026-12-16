@@ -176,7 +176,10 @@ jobs:
             fi
           fi
 
+      # Gated like every step that uses Node or pnpm: without package.json
+      # there is nothing to install, so no registry mapping is needed.
       - name: Setup Node.js
+        if: hashFiles('package.json') != ''
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: ${{ inputs['node-version'] }}
