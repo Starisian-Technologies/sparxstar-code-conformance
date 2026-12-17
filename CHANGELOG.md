@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.1](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v3.0.0...v3.0.1) (2026-12-17)
+
+
+### Miscellaneous Chores
+
+* **release:** prepare the dependency maintenance release ([5eb39d1](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/5eb39d18c69501006070ed3e716f9567d3bd63eb))
+
 ## [3.0.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v2.0.1...v3.0.0) (2026-12-16)
 
 
