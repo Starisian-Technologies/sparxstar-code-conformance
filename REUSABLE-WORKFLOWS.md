@@ -475,6 +475,11 @@ change.
 Ordinary pull requests merge as usual. A release is separate, and it is a
 production update.
 
+Dependency-only changes can require a tooling release when pinned consumers
+need the updates. If Release Please produces no release pull request, use an
+owner-authorized Conventional Commit with a `Release-As` footer to request the
+intended version. Release Please still prepares the release pull request.
+
 1. **The agent decides when merged work warrants a release:** a user-facing
    change, a fix that should reach production, or a database migration.
 2. **The agent tells the owner, and posts the same message on the release
