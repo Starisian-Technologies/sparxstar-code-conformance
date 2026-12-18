@@ -40,7 +40,7 @@ Build WordPress plugins optimized for global deployment — with emphasis on Wes
 
 ## 3) Naming Conventions & Prefixing (STAR/AIWA)
 
-* **Corporate prefixes**: Use `STAR` (default for shared libraries) or `AIWA` (product‑specific) consistently. All AIWA programming is contracted to Starisian Technologies; copyright notices should attribute **Starisian Technologies** unless otherwise negotiated.
+* **Corporate prefixes**: Use `STAR` (default for shared libraries) or `AIWA` (product‑specific) consistently.
 
 * **One‑word plugin name**: Each plugin defines a **single PascalCase word** (e.g., `Recorder`) as its canonical name. In the bootstrap file, expose it via constants and derive the namespace:
 
@@ -322,7 +322,7 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 
 ## 22) Commenting Standards
 
-* **File header**: SPDX license + copyright holder (Starisian Technologies, unless specified), brief purpose, and package tags.
+* **File header**: the license header required by `ENGINEERING-STANDARDS.md` §16, brief purpose, and package tags.
 
 * **PHPDoc**: All public classes/methods/properties require docblocks with `@since`, `@param`, `@return`, and `@throws` as applicable. Document hooks with `@hook` and examples.
 
@@ -408,6 +408,6 @@ plugin-slug/
 
 ### Appendix C: Legal & Licensing
 
-* Include license header (`SPDX-License-Identifier: LicenseRef-Starisian-Technologies-Proprietary`) or GPL as applicable.
+* License headers follow `ENGINEERING-STANDARDS.md` §16.
 
 * No third‑party code without explicit license file and attribution.
