@@ -322,7 +322,7 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 
 ## 22) Commenting Standards
 
-* **File header**: The Starisian Technologies proprietary license header, exactly as defined in `LICENSE_HEADER.md` in the organization's proprietary-license template repository; brief purpose, and package tags.
+* **File header**: the license header required by `ENGINEERING-STANDARDS.md` §16, brief purpose, and package tags.
 
 * **PHPDoc**: All public classes/methods/properties require docblocks with `@since`, `@param`, `@return`, and `@throws` as applicable. Document hooks with `@hook` and examples.
 
@@ -408,6 +408,6 @@ plugin-slug/
 
 ### Appendix C: Legal & Licensing
 
-* Every source file MUST carry the Starisian Technologies proprietary license header defined in `LICENSE_HEADER.md` in the organization's proprietary-license template repository. No SPDX identifier, GPL, BSL or other license header.
+* License headers follow `ENGINEERING-STANDARDS.md` §16.
 
 * No third‑party code without explicit license file and attribution.

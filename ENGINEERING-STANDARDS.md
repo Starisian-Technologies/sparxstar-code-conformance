@@ -403,7 +403,7 @@ These are **organization-wide primitives**, not optional plugins.
 
 -   (M) Capability-based access control
 
--   (M) License headers in all files
+-   (M) License headers in all files: the Starisian Technologies proprietary license header, as defined in `LICENSE_HEADER.md` in the organization's proprietary-license template repository. No SPDX identifier, GPL, BSL or other license header.
 
 -   (M) Dependency license audit
 
