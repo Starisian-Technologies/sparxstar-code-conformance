@@ -155,7 +155,7 @@ rather than reproduce it. Do not edit generated governance files to work
 around access failures. This procedure is documented; it does not claim
 that every step is automated or authorize the ADR-075 cutover.
 
-#### Repository-level provisioning tool
+### Repository-level provisioning tool
 
 `cross-repo/set-repo-credentials.sh` is for an authorized operator who has
 already determined repository-level provisioning is needed. It does not
