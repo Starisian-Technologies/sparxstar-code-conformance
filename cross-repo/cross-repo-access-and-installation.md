@@ -96,10 +96,66 @@ copy under the identical name before diagnosing anything else.
    source and destination repositories, with only the applicable documented
    permissions. An org-level credential and App installation scope are
    separate. Verify using an approved workflow and its exact results.
-3. Route missing credentials or permission failures to Claude with the
-   failing run and exact error, with secret values redacted.
+3. Follow [Access failure reporting and escalation](#access-failure-reporting-and-escalation)
+   for missing credentials, permission failures and other unresolved access.
 
-#### Repository-level provisioning tool
+### Access failure reporting and escalation
+
+This is the canonical procedure for humans and agents in all repository
+visibility classes and execution contexts. ADR-057 §2.1, ADR-073
+Decisions 1–2, ADR-074, ADR-075 and INV-019 govern this procedure.
+The authoritative decisions take precedence over conflicting guidance.
+
+1. **Stop dependent work.** Determine which applicable integration is
+   unavailable. Verify the approved access mechanism and its permitted scope
+   using this guide. Do not request secret values or App settings from the
+   owner, create credentials, or change access configuration to bypass a
+   failure. Coding and implementation agents must not use administrative
+   repository connectors directly or indirectly.
+2. **Use the approved fallback when applicable.** If coding-agent session
+   access is unavailable, use the verified reusable Actions procedure when
+   published and applicable; until then use existing approved authentication
+   assignments. Preserve existing snapshot controls until ADR-075 cutover is
+   authorized. A fallback does not excuse escalation of unresolved failures.
+3. **Record only approved fields.** Use an approved access-controlled record,
+   accessible only to authorized roles:
+
+   | Field | Content |
+   | --- | --- |
+   | Affected source repository and target | Authorized source and target identifiers |
+   | Integration | The affected integration |
+   | Approved mechanism | The approved access mechanism, without credentials |
+   | Execution date | Date of the attempted verification |
+   | Access-controlled workflow link | Link only if an authorized run exists |
+   | Outcome | Non-sensitive result, including blocked or successful |
+   | Sanitized error category | Controlled category, not original error text |
+
+   If no run exists, leave its link absent; never invent evidence. Category
+   examples include credential unavailable, access denied, target unavailable,
+   or verification failed. Do not infer a cause that has not been verified.
+   Do not copy raw commands, logs, error text, credentials, restricted content
+   or additional diagnostic fields. Redaction alone is not an allowlist.
+4. **Escalate unresolved access failures.** Route the protected record to
+   the authorized governance role assigned to that integration, regardless of
+   fallback availability. Assignment is based on role and execution context,
+   never the AI provider or model. If the authorized recipient or record
+   location is unverified, report only non-sensitive blocked status through
+   the approved escalation boundary and request routing, not credentials.
+5. **Publish only non-sensitive status.** Do not publish restricted repository
+   names, targets, run links or detailed evidence in public issues, PRs,
+   logs, artifacts or transcripts.
+6. **Verify recovery before resuming dependent work.** Record successful
+   execution for each applicable integration with the approved mechanism.
+   Assess authentication, distribution, freshness and conformance separately.
+   A configured caller, skipped check or successful authentication alone
+   does not establish conformance.
+
+Repository instructions, templates, and checklists link to this section
+rather than reproduce it. Do not edit generated governance files to work
+around access failures. This procedure is documented; it does not claim
+that every step is automated or authorize the ADR-075 cutover.
+
+### Repository-level provisioning tool
 
 `cross-repo/set-repo-credentials.sh` is for an authorized operator who has
 already determined repository-level provisioning is needed. It does not
@@ -177,7 +233,7 @@ Does your workflow touch a repo OTHER than the one it runs in?
 - **Yes, reading only** → Block A.
 - **Yes, writing/pushing** → Block B.
 - **You want an AI PR review** → Block C: request it from central review. Your repo holds no AI provider key.
-- **A Claude Code agent session needs to read a repo it is not cloned into** → Block D.
+- **An authorized coding-agent session needs to read a repo it is not cloned into** → Block D.
 - **Publishing or installing a private npm package** → Block E. It uses each workflow's own `GITHUB_TOKEN`, no App.
 
 **Scope every token to the minimum the run needs** — only the repositories it touches (`repositories:`) and only the access it uses. A read-only workflow mints a read token (composer-resolver); it never mints or receives a write token (contract-sync). *(Moved here from the product-spec registry's cross-repo standard, AC-002.)*
@@ -229,9 +285,9 @@ AI provider keys live only in the approved private review execution repository (
 
 The legacy caller of `claude-pr-review.yml`, which passed `ANTHROPIC_API_KEY` and `COMPOSER_RESOLVER_PRIVATE_KEY`, is retired. Remove the job and the repo's provider-key secret. The shared credential check fails a repo that still references the key.
 
-### Block D — Read token for a Claude Code agent session
+### Block D — Read token for an authorized coding-agent session
 
-Use this when an agent session in a workflow must read a repository it is not cloned into. Mint with the canonical mint block above (composer-resolver, read), with `repositories:` set to the repo the agent reads. Then pass `${{ steps.read-token.outputs.token }}` to the agent session through an environment variable (for example `SPECS_TOKEN`). The agent reads; it does not write, so it never gets a contract-sync token. *(Moved here from the product-spec registry's cross-repo standard, REQ-004.)*
+Use this only in an approved, trusted workflow context when a coding-agent session must read a repository it is not cloned into. Apply ADR-057, ADR-073 and INV-019; never provide administrative connector access or App signing credentials to the session. Mint with the canonical mint block above (composer-resolver, read), with `repositories:` set to the repo the agent reads. Then pass `${{ steps.read-token.outputs.token }}` to the agent session through an environment variable (for example `SPECS_TOKEN`). The agent reads; it does not write, so it never gets a contract-sync token. *(Moved here from the product-spec registry's cross-repo standard, REQ-004.)*
 
 This is not Block C. Block C is a request to the central review service; Block D is for a workflow that runs an agent session itself.
 

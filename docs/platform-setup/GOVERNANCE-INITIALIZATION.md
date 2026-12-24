@@ -22,7 +22,8 @@ and report incomplete steps, evidence gaps and unresolved governing conflicts.
 3. **Verify snapshot distribution.** For a repository requiring snapshots,
    check eligibility using the [Governance Registry interface][gov-setup]
    and the approved distribution App installation. Report pending or blocked
-   eligibility to Claude. Do not change an existing repository's installation
+   eligibility through the [access failure procedure][access-failures]. Do not
+   change an existing repository's installation
    or topic without authorization. Use the existing [Governance Snapshot Sync][sync]
    and inspect the repository's delivery result. On its default branch confirm the
    `SNAPSHOT` marker and all five compiled Markdown files listed in the
@@ -66,11 +67,11 @@ proceeding with dependent work.
 
 ## Escalation
 
-Agents never ask Max for credentials, keys, secrets or App settings. Report
-missing credentials and permission failures to Claude with the repository,
-failing run or command, and exact error, with any secret value redacted.
-Report incomplete installations and unresolved conflicts with the affected
-step and evidence. The `sparxstar-github-ops` connector is reserved for Claude.
+For incomplete installations, missing credentials, permission failures and
+unresolved access conflicts, follow the canonical
+[access failure reporting and escalation procedure][access-failures].
+Pause dependent work until access is verified. Do not copy diagnostic text
+or redefine the reporting fields, access roles or escalation procedure here.
 
 [completeness]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md
 [governance]: https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry
@@ -84,3 +85,4 @@ step and evidence. The `sparxstar-github-ops` connector is reserved for Claude.
 [callers]: ../../caller-templates/
 [workflow]: SETUP.md
 [access]: ../../cross-repo/cross-repo-access-and-installation.md
+[access-failures]: ../../cross-repo/cross-repo-access-and-installation.md#access-failure-reporting-and-escalation
