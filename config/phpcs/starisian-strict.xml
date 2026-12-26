@@ -34,7 +34,7 @@
     <exclude-pattern>*/dist/*</exclude-pattern>
 
     <!-- ── PHP-001: strict_types required ── -->
-    <rule ref="PSR12.Files.DeclareStrictTypes">
+    <rule ref="Generic.PHP.RequireStrictTypes">
         <severity>5</severity>
         <type>error</type>
     </rule>
@@ -53,6 +53,19 @@
     </rule>
     <!-- WordPress uses its own brace/paren spacing conventions. -->
     <rule ref="PSR2.ControlStructures.ControlStructureSpacing">
+        <severity>0</severity>
+    </rule>
+    <!-- Parentheses: WordPress requires a space inside them, PSR-12 forbids it. -->
+    <rule ref="PSR12.ControlStructures.ControlStructureSpacing.SpacingAfterOpenBrace">
+        <severity>0</severity>
+    </rule>
+    <rule ref="PSR12.ControlStructures.ControlStructureSpacing.SpaceBeforeCloseBrace">
+        <severity>0</severity>
+    </rule>
+    <rule ref="PSR2.Methods.FunctionCallSignature.SpaceAfterOpenBracket">
+        <severity>0</severity>
+    </rule>
+    <rule ref="PSR2.Methods.FunctionCallSignature.SpaceBeforeCloseBracket">
         <severity>0</severity>
     </rule>
     <!-- WordPress allows side effects in files (plugin bootstrap files). -->
@@ -125,7 +138,7 @@
 
     <!-- ── Coding style extras ── -->
     <rule ref="WordPress.Arrays.MultipleStatementAlignment"/>
-    <rule ref="WordPress.PHP.StrictComparisons">
+    <rule ref="Universal.Operators.StrictComparisons">
         <severity>5</severity>
         <type>error</type>
     </rule>
