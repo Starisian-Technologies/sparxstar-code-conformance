@@ -16,7 +16,7 @@
          name="StarisianStrict"
          xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/squizlabs/PHP_CodeSniffer/master/phpcs.xsd">
 
-    <description>Starisian Technologies — strict PHP/WordPress ruleset. PHP 8.2+. production mode.</description>
+    <description>Starisian Technologies — strict PHP/WordPress ruleset. PHP 8.5+. production mode.</description>
 
     <!-- ── Runtime flags ── -->
     <arg value="sp"/>
@@ -24,8 +24,8 @@
     <arg name="colors"/>
     <arg name="parallel" value="8"/>
 
-    <!-- PHP 8.2 minimum -->
-    <config name="php_version" value="80200"/>
+    <!-- The PHP floor (docs/php-wordpress-standard.md §1.1) -->
+    <config name="php_version" value="80500"/>
 
     <!-- ── Exclusions: generated / third-party code ── -->
     <exclude-pattern>*/vendor/*</exclude-pattern>

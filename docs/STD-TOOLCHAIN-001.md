@@ -121,14 +121,14 @@ Expired exceptions are **fail-closed** — CI blocks immediately. Malformed entr
 ### 9.1 wp-plugin / wp-module
 
 **PHP toolchain:**
-- `squizlabs/php_codesniffer` ^3.9
-- `wp-coding-standards/wpcs` ^3
-- `automattic/vipwpcs` ^3
+- `squizlabs/php_codesniffer` ^3.13.5
+- `wp-coding-standards/wpcs` ^3.4
+- `automattic/vipwpcs` ^3.1
 - `phpcompatibility/phpcompatibility-wp` ^2.1
-- `phpstan/phpstan` ^2
-- `szepeviktor/phpstan-wordpress` ^2
-- `php-stubs/wordpress-stubs` ^6
-- `brain/monkey` ^2
+- `phpstan/phpstan` ^2.4
+- `szepeviktor/phpstan-wordpress` ^2.0
+- `php-stubs/wordpress-stubs` ^7
+- `brain/monkey` ^2.8
 - `dealerdirect/phpcodesniffer-composer-installer` (allow-plugins)
 
 Required rulesets: `WordPressVIPMinimum`, `WordPress-Extra`, `WordPress-Docs`, `PHPCompatibilityWP`

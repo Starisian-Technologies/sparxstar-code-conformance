@@ -66,7 +66,7 @@ Never allowed.
 
 ### PHP
 
--   (M) PHP 8.2+
+-   (M) PHP within the supported window in [docs/php-wordpress-standard.md §1.1](docs/php-wordpress-standard.md)
 
 -   (M) `declare(strict_types=1);`
 

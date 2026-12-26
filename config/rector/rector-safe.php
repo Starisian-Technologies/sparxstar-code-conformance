@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Starisian Technologies — Rector safe config.
- * Ref: docs/php-wordpress-standard.md §1 (PHP 8.2 minimum).
+ * Ref: docs/php-wordpress-standard.md §1.1 (PHP test window).
  *
  * Safe set: rules that are strictly additive — they only insert type
  * declarations that can be inferred with certainty from the existing code.
@@ -27,8 +27,8 @@ use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
 return RectorConfig::configure()
     ->withImportNames(importDocBlockNames: false)
 
-    // PHP 8.2 minimum — upgrade path only, never downgrade.
-    ->withPhpSets(php82: true)
+    // The PHP floor — upgrade path only, never downgrade.
+    ->withPhpSets(php85: true)
 
     // Strictly additive type inference: insert declarations that the compiler
     // can already prove from strict constructor/setUp assignments and parent

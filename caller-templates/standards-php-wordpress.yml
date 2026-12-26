@@ -62,7 +62,7 @@ jobs:
       repo_type: wp-plugin
       profile_version: v1
       enforcement_mode: advisory
-      php-version: '8.3'
+      php-version: '8.6'
       phpstan-level: '5'
     secrets:
       COMPOSER_RESOLVER_PRIVATE_KEY: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}

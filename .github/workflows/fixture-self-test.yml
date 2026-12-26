@@ -29,7 +29,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: '8.6'
           coverage: none
 
       - name: Parse every *.xml file
@@ -206,7 +206,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: '8.6'
           coverage: none
 
       - name: PHP-006 PASS — no isset() in pass fixture
@@ -687,8 +687,22 @@ jobs:
   # is how the phpstan-wordpress.neon fatal (B1) and the autofix/strict tab-vs-
   # space disagreement (M1) both shipped undetected.
   config-fixtures:
-    name: Config (PHPCS/PHPStan) fixture self-test
+    name: Config (PHPCS/PHPStan/Rector) fixture self-test (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    # Test window (docs/php-wordpress-standard.md §1.1): one release back,
+    # current stable, and the next release. The next release is a nightly
+    # build, so its failures are reported but never block.
+    continue-on-error: ${{ matrix.upcoming }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.5'
+            upcoming: false
+          - php: '8.6'
+            upcoming: false
+          - php: '8.7'
+            upcoming: true
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -697,7 +711,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           coverage: none
           tools: composer
 
@@ -711,13 +725,30 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ runner.os }}-php8.3-${{ hashFiles('composer.json') }}
-          restore-keys: composer-${{ runner.os }}-php8.3-
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-php${{ matrix.php }}-
 
       - name: Install dependencies
-        run: composer install --no-interaction --no-progress
+        env:
+          # Packages may not declare support for an unreleased PHP yet.
+          UPCOMING_FLAG: ${{ matrix.upcoming && '--ignore-platform-req=php+' || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -v
+          composer install --no-interaction --no-progress ${UPCOMING_FLAG:+"$UPCOMING_FLAG"}
 
-      - name: phpstan-wordpress.neon loads without a PHP fatal (regression guard for B1)
+      # The shared config names its stubs by the path a consumer has them at.
+      # Without this link PHPStan stops at "stub file does not exist" and
+      # analyses nothing, which the old fatal-error grep reported as a pass.
+      - name: Expose this package at its consumer path
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p vendor/starisian-technologies
+          ln -sfn ../.. vendor/starisian-technologies/coding-standards
+
+      - name: phpstan-wordpress.neon analyses the pass fixture clean (regression guard for B1)
         shell: bash
         run: |
           set -euo pipefail
@@ -730,16 +761,31 @@ jobs:
               paths:
                   - .
           NEON
-          set +e
-          vendor/bin/phpstan analyse --configuration="$work/phpstan.neon" --no-progress \
-            --error-format=raw > "$work/out.txt" 2>&1
-          set -e
-          cat "$work/out.txt"
-          if grep -qi 'PHP Fatal error\|Uncaught' "$work/out.txt"; then
-            echo "SELF-TEST FAIL: phpstan-wordpress.neon caused a PHP fatal error on load"
+          if ! vendor/bin/phpstan analyse --configuration="$work/phpstan.neon" --no-progress \
+            --memory-limit=1G --error-format=raw; then
+            echo "SELF-TEST FAIL: phpstan-wordpress.neon did not load, or flagged the pass fixture"
             exit 1
           fi
-          echo "OK: phpstan-wordpress.neon loads and analyses without a fatal error"
+          echo "OK: phpstan-wordpress.neon loads and the pass fixture is clean"
+
+      - name: Rector configs load and run
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cp fixtures/audit-scripts/fail/BadPlugin.php "$work/BadPlugin.php"
+          for config in safe aggressive; do
+            # --dry-run exits 0 (no changes) or 2 (changes proposed). Anything
+            # else means the config itself is broken.
+            code=0
+            vendor/bin/rector process "$work" --config="config/rector/rector-$config.php" \
+              --dry-run --no-progress-bar || code=$?
+            if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then
+              echo "SELF-TEST FAIL: rector-$config.php failed (exit $code)"
+              exit 1
+            fi
+            echo "OK: rector-$config.php runs (exit $code)"
+          done
 
       - name: PHPCS autofix -> strict round trip converges (regression guard for M1)
         shell: bash

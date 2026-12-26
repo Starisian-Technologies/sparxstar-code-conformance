@@ -27,7 +27,7 @@
     <arg name="extensions" value="php"/>
     <arg name="parallel" value="8"/>
 
-    <config name="php_version" value="80200"/>
+    <config name="php_version" value="80500"/>
 
     <!-- ── Exclusions ── -->
     <exclude-pattern>*/vendor/*</exclude-pattern>

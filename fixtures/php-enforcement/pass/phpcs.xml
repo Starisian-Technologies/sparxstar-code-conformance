@@ -12,5 +12,5 @@
   <rule ref="PHPCompatibilityWP"/>
 
   <config name="minimum_supported_wp_version" value="6.8"/>
-  <config name="testVersion" value="8.2-8.3"/>
+  <config name="testVersion" value="8.5-8.6"/>
 </ruleset>

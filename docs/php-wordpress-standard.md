@@ -12,7 +12,7 @@ All rules in the [Standards Handbook](standards-handbook.md) apply in full. This
 
 ## Stack
 
-- PHP 8.2+ (latest stable with active support — not security-only, not end-of-life)
+- PHP: see §1.1 for the supported window
 - WordPress 6.8+ (latest stable)
 - WordPress VIP standards — override PSR when conflicting
 - PSR-1, PSR-4, PSR-12 everywhere else
@@ -41,6 +41,25 @@ This document does not pin to specific version numbers. Version pins create main
 | Relational Database | Latest stable — provider-agnostic | No direct SQL interpolation. All queries parameterized. No provider-specific extensions without abstraction layer. |
 
 *A plugin can support WordPress 6.x while being written in modern PHP with strict types. These are separable concerns.*
+
+## 1.1 PHP test window (ADR-041, ADR-069, ADR-071)
+
+This table is the only prose home for the PHP numbers. Other documents link here.
+
+| Role | PHP | Upstream support | In CI |
+| :---- | :---- | :---- | :---- |
+| Current stable: what production runs and what checks run on by default | 8.6 | Active until 2028-12-31, security fixes until 2030-12-31 | REQUIRED |
+| One back: the floor, `require.php` in `composer.json` | 8.5 | Active until 2027-12-31, security fixes until 2029-12-31 | REQUIRED |
+| Next: early warning only | 8.7 (in development) | Not released | Reported, never blocking |
+
+- Releases older than one back MUST NOT be tested or declared as supported.
+- When a new PHP release is stable, all three rows move up by one. Check the dates against
+  [php.net supported versions](https://www.php.net/supported-versions.php), not this table.
+- The same change updates `composer.json`, the `php-enforcement.yml` default and floor warning, the
+  `fixture-self-test.yml` matrix, `config/phpcs/`, `phpcs.xml.dist`, `config/rector/`, the fixtures and
+  `caller-templates/standards-php-wordpress.yml`.
+- This repository's self-test runs the shared PHPCS, PHPStan and Rector configs on all three. A product
+  repository runs the shared checks once, on current stable.
 
 ---
 

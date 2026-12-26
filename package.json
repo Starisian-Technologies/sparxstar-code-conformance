@@ -6,7 +6,7 @@
   "license": "proprietary",
   "packageManager": "pnpm@9.15.4",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "lint": "pnpm -r --if-present run lint",
