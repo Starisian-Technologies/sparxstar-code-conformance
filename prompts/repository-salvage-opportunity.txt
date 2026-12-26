@@ -89,6 +89,6 @@ Important instructions:
 - Do not suggest large rewrites unless the underlying idea is strong.
 - Base all findings on actual files in the repository.
 - Cite exact file paths and line numbers where possible.
-- If the repo contains WordPress code, judge it against WordPress 6.8+, PHP in the supported window (docs/php-wordpress-standard.md §1.1), multisite safety, WordPress VIP expectations where relevant, and modern PSR-style architecture where it does not conflict with WordPress.
+- If the repo contains WordPress code, judge it against WordPress 7.2+, PHP in the supported window (docs/php-wordpress-standard.md §1.1), multisite safety, WordPress VIP expectations where relevant, and modern PSR-style architecture where it does not conflict with WordPress.
 - If the repo contains JavaScript or front-end code, judge whether it is reusable, maintainable, and connected to a real workflow.
 - Do not make code changes until I approve the assessment.

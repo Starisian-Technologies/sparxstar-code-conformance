@@ -1,3 +1,4 @@
+import { fixupPluginRules } from '@eslint/compat';
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactPlugin from 'eslint-plugin-react';
@@ -9,9 +10,10 @@ export default tseslint.config(
   ...tseslint.configs.strict,
   {
     plugins: {
-      react: reactPlugin,
+      // No ESLint 10 release of react and jsx-a11y yet; ESLint's shim covers it.
+      react: fixupPluginRules(reactPlugin),
       'react-hooks': reactHooks,
-      'jsx-a11y': jsxA11y,
+      'jsx-a11y': fixupPluginRules(jsxA11y),
     },
     rules: {
       ...reactPlugin.configs.recommended.rules,

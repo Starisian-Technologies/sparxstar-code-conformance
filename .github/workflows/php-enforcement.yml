@@ -431,9 +431,12 @@ jobs:
           set -euo pipefail
           scan_path="src"
           [ -d "$scan_path" ] || scan_path="."
+          # PHPStan has no command-line exclude option, so pass one in a config.
+          config="$RUNNER_TEMP/phpstan-no-config.neon"
+          printf 'parameters:\n\texcludePaths:\n\t\t- "%s/vendor/*"\n' "$PWD" > "$config"
           if ! phpstan analyse "$scan_path" --level="$PHPSTAN_LEVEL" \
                --no-progress \
-               --exclude-path=vendor \
+               --configuration="$config" \
                2>&1; then
             if [ "$MODE_BLOCK" = "true" ]; then
               echo "::error::PHP-STATIC-001: PHPStan violations found"

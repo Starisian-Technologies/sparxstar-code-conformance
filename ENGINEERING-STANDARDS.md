@@ -82,7 +82,7 @@ Never allowed.
 
 ### WordPress
 
--   (M) WordPress 6.8+
+-   (M) WordPress 7.2+
 
 -   (M) WordPress VIP standards override PSR when conflicting
 

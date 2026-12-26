@@ -34,8 +34,8 @@
   },
   "js": {
     "require-dev": {
-      "@wordpress/scripts": "^30.0.0",
-      "@wordpress/stylelint-config": "^11.0.0"
+      "@wordpress/scripts": "^38.0.1",
+      "@wordpress/stylelint-config": "^28.0.1"
     },
     "eslint-extends": "plugin:@wordpress/eslint-plugin/recommended",
     "stylelint-extends": "@wordpress/stylelint-config",

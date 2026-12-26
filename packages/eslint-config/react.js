@@ -1,6 +1,7 @@
 // Starisian Technologies — React + browser ESLint flat config.
 // Extends the base config with React, React Hooks, and JSX a11y rules.
 
+import { fixupPluginRules } from '@eslint/compat';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -21,9 +22,10 @@ export default [
       },
     },
     plugins: {
-      react,
+      // No ESLint 10 release of these two yet; see the note in index.js.
+      react: fixupPluginRules(react),
       'react-hooks': reactHooks,
-      'jsx-a11y': jsxA11y,
+      'jsx-a11y': fixupPluginRules(jsxA11y),
     },
     settings: {
       react: { version: 'detect' },

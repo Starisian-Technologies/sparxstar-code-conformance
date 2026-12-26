@@ -13,7 +13,7 @@ All rules in the [Standards Handbook](standards-handbook.md) apply in full. This
 ## Stack
 
 - PHP: see §1.1 for the supported window
-- WordPress 6.8+ (latest stable)
+- WordPress 7.2+ (latest stable; the first release that supports PHP 8.6)
 - WordPress VIP standards — override PSR when conflicting
 - PSR-1, PSR-4, PSR-12 everywhere else
 - MariaDB (latest stable) via `$wpdb` or abstracted query layer

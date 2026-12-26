@@ -8,7 +8,7 @@ Build WordPress plugins optimized for global deployment — with emphasis on Wes
 
 ## 1) Scope & Targets
 
-* **WordPress**: 6.4+ (graceful admin‑notice fallback on older).
+* **WordPress**: 7.2+ (graceful admin‑notice fallback on older).
 
 * **PHP**: the supported window in [php-wordpress-standard.md §1.1](php-wordpress-standard.md) (no fatal composer/runtime requirements; bundle vendors if used).
 

@@ -1,5 +1,5 @@
 // @starisian/eslint-config — Starisian Technologies shared ESLint flat config
-// Requires: eslint@^9, @typescript-eslint/eslint-plugin@^8, @typescript-eslint/parser@^8
+// Requires: eslint@^10, @typescript-eslint/eslint-plugin@^8, @typescript-eslint/parser@^8
 
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';

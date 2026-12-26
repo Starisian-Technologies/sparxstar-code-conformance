@@ -13,7 +13,7 @@ This repository contains organization-wide coding standards, reusable enforcemen
 ## Prerequisites
 
 - Node.js 24+ (supported until 2028-04-30)
-- pnpm 9+
+- pnpm 12+
 - PHP within the supported window in [docs/php-wordpress-standard.md §1.1](docs/php-wordpress-standard.md)
 - Composer 2+
 

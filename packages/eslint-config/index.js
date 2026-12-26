@@ -9,6 +9,7 @@
 // with non-type-aware rules so ESLint does not crash when no tsconfig is
 // reachable (e.g. linting eslint.config.js itself or a JS-only project).
 
+import { fixupPluginRules } from '@eslint/compat';
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import importPlugin from 'eslint-plugin-import';
@@ -38,7 +39,9 @@ export default [
       },
     },
     plugins: {
-      import: importPlugin,
+      // eslint-plugin-import has no ESLint 10 release; ESLint's own shim
+      // restores the removed APIs it calls. Drop the wrapper when it does.
+      import: fixupPluginRules(importPlugin),
     },
     rules: {
       // Quality / correctness — baseline.
