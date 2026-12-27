@@ -1,5 +1,22 @@
 # Changelog
 
+## [4.0.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v3.0.1...v4.0.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* before moving a product repository's pin to v4, follow REUSABLE-WORKFLOWS.md, "Upgrading a product repository to v4".
+* the Composer package requires PHP 8.5 or later and PHPStan 2; the shared configs require ESLint 10 and stylelint 18; the supported WordPress minimum is 7.2.
+
+### Features
+
+* move PHP, JavaScript and WordPress checks to current stable ([#122](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/122)) ([4663032](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/46630326caef25eae2357645512e69b2fdf99b1c))
+
+
+### Documentation
+
+* add the v4 upgrade guide for product repositories ([#124](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/124)) ([9bfafaa](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/9bfafaadb65a6a750bcce30ef9803fd1f2e7194e))
+
 ## [3.0.1](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v3.0.0...v3.0.1) (2026-12-17)
 
 
