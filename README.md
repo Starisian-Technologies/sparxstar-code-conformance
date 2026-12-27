@@ -6,6 +6,8 @@ supports ADR-061 classification. Both are used for manual assessment pending
 authorized automation.
 
 > **Adopting these workflows? [`docs/platform-setup/SETUP.md`](./docs/platform-setup/SETUP.md) routes you; [`REUSABLE-WORKFLOWS.md`](./REUSABLE-WORKFLOWS.md) is the manual.**
+>
+> **Upgrading a repository that already uses them? Follow ["Upgrading a product repository to v4"](./REUSABLE-WORKFLOWS.md#upgrading-a-product-repository-to-v4).**
 
 The organization-wide coding standards of Starisian Technologies. Read [`docs/standards-catalog.md`](docs/standards-catalog.md) first.
 

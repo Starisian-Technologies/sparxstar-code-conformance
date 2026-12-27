@@ -20,6 +20,7 @@ themselves mint tokens to reach private dependencies, so consumers still pass
 | You want to | Read |
 |---|---|
 | **Adopt these workflows in a repo** (repo types, caller templates, pin policy, advisory→gate, worked examples) | [`REUSABLE-WORKFLOWS.md`](../../REUSABLE-WORKFLOWS.md) — **start here** |
+| **Upgrade a repo that already uses them** | [`REUSABLE-WORKFLOWS.md`, "Upgrading a product repository to v4"](../../REUSABLE-WORKFLOWS.md#upgrading-a-product-repository-to-v4) |
 | Copy a ready-made caller | [`caller-templates/`](../../caller-templates/) — the maintained originals |
 | Wire a repo into the *whole* platform (all five governance repos, propose-back flow) | [Governance initialization checklist](GOVERNANCE-INITIALIZATION.md) |
 | Understand the version-drift gate specifically | [`docs/setup-and-install.md`](../setup-and-install.md) |
