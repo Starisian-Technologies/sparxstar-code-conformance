@@ -24,7 +24,7 @@ Review for:
 - Identify any code that appears to work only in development or mock conditions.
 
 3. WordPress compatibility, if applicable
-- Confirm compatibility with WordPress 6.8+ and PHP 8.2+.
+- Confirm compatibility with WordPress 7.2+ and PHP in the supported window (docs/php-wordpress-standard.md §1.1).
 - Follow WordPress VIP expectations where relevant.
 - Prefer PSR-style modern PHP architecture where it does not conflict with WordPress.
 - Confirm proper escaping, sanitization, nonce checks, capability checks, REST permission callbacks, multisite safety, uninstall behavior, activation/deactivation behavior, and index.php protection in directories.

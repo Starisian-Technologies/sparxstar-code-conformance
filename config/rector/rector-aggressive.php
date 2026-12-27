@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Starisian Technologies — Rector aggressive config.
- * Ref: docs/php-wordpress-standard.md §1, §2 (PHP 8.2+ strict types).
+ * Ref: docs/php-wordpress-standard.md §1.1, §2 (PHP floor, strict types).
  *
  * Aggressive set: includes structural modernization rules that change call sites
  * or require constructor-injection refactors. Review changes before committing.
@@ -20,13 +20,11 @@ use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector;
 use Rector\DeadCode\Rector\If_\UnwrapFutureCompatibleIfPhpVersionRector;
 use Rector\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector;
-use Rector\Php80\Rector\FunctionLike\UnionTypesRector;
 use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\Set\ValueObject\SetList;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddMethodCallBasedStrictParamTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromReturnDirectArrayRector;
-use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictBoolReturnExprRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictConstructorRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
@@ -34,8 +32,8 @@ use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
 return RectorConfig::configure()
     ->withImportNames(importDocBlockNames: false)
 
-    // PHP 8.2 minimum — aggressive path.
-    ->withPhpSets(php82: true)
+    // The PHP floor — aggressive path.
+    ->withPhpSets(php85: true)
 
     ->withRules([
         // Type declarations — aggressive inference.
@@ -45,9 +43,7 @@ return RectorConfig::configure()
         AddMethodCallBasedStrictParamTypeRector::class,
         ReturnTypeFromReturnDirectArrayRector::class,
         ReturnTypeFromStrictNativeCallRector::class,
-        ReturnTypeFromStrictBoolReturnExprRector::class,
         // PHP 8.x native upgrades.
-        UnionTypesRector::class,
         ReadOnlyClassRector::class,
         // Dead code — aggressive removal.
         RemoveUnusedPrivateMethodRector::class,
@@ -59,8 +55,6 @@ return RectorConfig::configure()
         SetList::CODE_QUALITY,
         SetList::DEAD_CODE,
         SetList::TYPE_DECLARATION,
-        SetList::EARLY_RETURN,
-        SetList::INSTANCEOF,
     ])
 
     // Never touch vendor or generated directories.

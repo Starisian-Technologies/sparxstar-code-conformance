@@ -67,7 +67,7 @@ jobs:
       repo_type: standalone-node
       profile_version: v1
       enforcement_mode: advisory
-      node-version: '22'
+      node-version: '26'
 
   media:
     needs: changes

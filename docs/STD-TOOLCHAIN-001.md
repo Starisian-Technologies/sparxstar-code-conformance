@@ -121,14 +121,14 @@ Expired exceptions are **fail-closed** — CI blocks immediately. Malformed entr
 ### 9.1 wp-plugin / wp-module
 
 **PHP toolchain:**
-- `squizlabs/php_codesniffer` ^3.9
-- `wp-coding-standards/wpcs` ^3
-- `automattic/vipwpcs` ^3
+- `squizlabs/php_codesniffer` ^3.13.5
+- `wp-coding-standards/wpcs` ^3.4
+- `automattic/vipwpcs` ^3.1
 - `phpcompatibility/phpcompatibility-wp` ^2.1
-- `phpstan/phpstan` ^2
-- `szepeviktor/phpstan-wordpress` ^2
-- `php-stubs/wordpress-stubs` ^6
-- `brain/monkey` ^2
+- `phpstan/phpstan` ^2.4
+- `szepeviktor/phpstan-wordpress` ^2.0
+- `php-stubs/wordpress-stubs` ^7
+- `brain/monkey` ^2.8
 - `dealerdirect/phpcodesniffer-composer-installer` (allow-plugins)
 
 Required rulesets: `WordPressVIPMinimum`, `WordPress-Extra`, `WordPress-Docs`, `PHPCompatibilityWP`
@@ -137,8 +137,8 @@ Required files: `composer.json`, `composer.lock`, `phpcs.xml`, `phpstan.neon`
 Recommended files: `phpunit.xml`
 
 **JS toolchain (via @wordpress/scripts):**
-- `@wordpress/scripts` ^30.0.0
-- `@wordpress/stylelint-config` ^11.0.0
+- `@wordpress/scripts` ^38
+- `@wordpress/stylelint-config` ^28
 - Do NOT hand-pin `eslint` or `stylelint` — `@wordpress/scripts` owns those versions.
 - Prohibited: `typescript-eslint`, hand-pinned `eslint`, hand-pinned `stylelint`
 
@@ -148,12 +148,12 @@ See machine-readable contract: `standards/profiles/wp/v1/manifest.json`
 
 ### 9.2 standalone-react
 
-- `eslint` ^9 with flat config (`eslint.config.mjs`)
-- `typescript` ^5, `typescript-eslint` ^8
-- `eslint-plugin-react` ^7, `eslint-plugin-react-hooks` ^5, `eslint-plugin-jsx-a11y` ^6
-- `vitest` ^2 (exception required to use Jest)
-- `@testing-library/react` ^16, `@testing-library/jest-dom` ^6
-- `stylelint` ^16, `stylelint-config-standard` ^36
+- `eslint` ^10 with flat config (`eslint.config.mjs`)
+- `typescript` ^6, `typescript-eslint` ^8
+- `eslint-plugin-react` ^7, `eslint-plugin-react-hooks` ^7, `eslint-plugin-jsx-a11y` ^6
+- `vitest` ^5 (exception required to use Jest)
+- `@testing-library/react` ^16, `@testing-library/jest-dom` ^8
+- `stylelint` ^18, `stylelint-config-standard` ^41
 - `@playwright/test` ^1, `@axe-core/playwright` ^4
 - Prohibited: `@wordpress/scripts`, Jest (without exception)
 
@@ -163,9 +163,9 @@ See machine-readable contract: `standards/profiles/standalone-react/v1/manifest.
 
 ### 9.3 standalone-node
 
-- `eslint` ^9, `typescript` ^5, `typescript-eslint` ^8
-- `eslint-plugin-n` ^17 (NOT `eslint-plugin-node` — unmaintained)
-- `vitest` ^2
+- `eslint` ^10, `typescript` ^6, `typescript-eslint` ^8
+- `eslint-plugin-n` ^18 (NOT `eslint-plugin-node` — unmaintained)
+- `vitest` ^5
 - Prohibited: `@wordpress/scripts`, `eslint-plugin-node`
 
 Required files: `package.json`, `pnpm-lock.yaml`, `eslint.config.mjs`, `tsconfig.json` (strict: true); `package.json` (`type: "module"` — enforced by NODE-ESM-001)

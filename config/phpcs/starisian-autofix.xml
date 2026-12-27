@@ -26,8 +26,10 @@
     <arg value="sp"/>
     <arg name="extensions" value="php"/>
     <arg name="parallel" value="8"/>
+    <!-- Without a tab width, tab-indented code counts as badly indented. -->
+    <arg name="tab-width" value="4"/>
 
-    <config name="php_version" value="80200"/>
+    <config name="php_version" value="80500"/>
 
     <!-- ── Exclusions ── -->
     <exclude-pattern>*/vendor/*</exclude-pattern>
@@ -37,6 +39,10 @@
 
     <!-- ── PSR-12 formatting rules (all fixable) ── -->
     <rule ref="PSR12.Files.FileHeader"/>
+    <!-- WordPress puts the file docblock directly under the opening tag. -->
+    <rule ref="PSR12.Files.FileHeader.SpacingAfterBlock">
+        <severity>0</severity>
+    </rule>
     <rule ref="PSR12.Files.OpenTag"/>
     <rule ref="Generic.Files.LineEndings">
         <properties>
@@ -60,12 +66,17 @@
             <property name="tabIndent" value="true"/>
         </properties>
     </rule>
+    <!-- ScopeIndent checks depth only; this one turns leading spaces into tabs. -->
+    <rule ref="Generic.WhiteSpace.DisallowSpaceIndent"/>
     <rule ref="PSR2.ControlStructures.SwitchDeclaration"/>
     <rule ref="PSR2.Methods.MethodDeclaration"/>
     <rule ref="PSR2.Classes.PropertyDeclaration"/>
     <rule ref="Squiz.Functions.FunctionDeclarationArgumentSpacing">
         <properties>
             <property name="equalsSpacing" value="1"/>
+            <!-- Same padding WordPress-Core requires. -->
+            <property name="requiredSpacesAfterOpen" value="1"/>
+            <property name="requiredSpacesBeforeClose" value="1"/>
         </properties>
     </rule>
     <rule ref="Squiz.WhiteSpace.SuperfluousWhitespace"/>

@@ -282,7 +282,7 @@ console.log('Got chunk', chunkIndex);
 
 - (M) **Package manager: `pnpm` (per ADR-017).** No `npm` or `yarn` invocations in workflows, scripts, READMEs, Dockerfiles, or `Makefile`s.
 - (M) `pnpm-lock.yaml` committed and kept current; `package-lock.json` and `yarn.lock` MUST NOT exist alongside it.
-- (M) `package.json` declares the pinned pnpm version via the `packageManager` field (e.g. `"packageManager": "pnpm@9.x"`); Corepack honors this automatically.
+- (M) `package.json` declares the pinned pnpm version via the `packageManager` field (e.g. `"packageManager": "pnpm@12.x.y"`); Corepack honors this automatically.
 - (M) CI installs with `pnpm install --frozen-lockfile` (strict equivalent of `npm ci`).
 - (M) Dependency license audit before adding any new package.
 - (M) Regular dependency vulnerability scan (`pnpm audit` or equivalent) in CI.
