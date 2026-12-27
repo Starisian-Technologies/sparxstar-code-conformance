@@ -7,7 +7,7 @@
 >
 > | Source | Section | Authority |
 > |-------|---------|-----------|
-> | ⚠️ ADR-069 names npm unless an alternative is approved | §7 Package Manager (pnpm) | Enforced by `pnpm-enforcement.yml`; approval for pnpm is an open question on this repository's tracking issue |
+> | ⚠️ ADR-069 names npm unless an alternative is approved | §7 Package Manager (pnpm) | Enforced by `pnpm-enforcement.yml`; approval for pnpm is an open question on this repository's tracking issue. The gate predates that question and keeps running unchanged until it is resolved |
 > | ADR-069 (exceptions), Definition of Completeness §43, ADR-019 decision 10 (Proposed) | §8 Exception Process | Normative |
 > | ADR-019 (Proposed), under ADR-069 | §3 Three-Axis Versioning | Normative under ADR-069 |
 > | ADR-019 (Proposed), under ADR-069 | §4 Self-Test Fixtures | Normative under ADR-069 |
@@ -109,7 +109,7 @@ exceptions:
     rule: JS-TEST-001
     reason: "Migrating from Jest to Vitest — 30-day window"
     owner: "@team-handle"
-    expires: "2026-07-21"
+    expires: "<YYYY-MM-DD>"
     approval: "<approving authority>"
 ```
 

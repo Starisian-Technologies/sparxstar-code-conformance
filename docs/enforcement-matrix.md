@@ -21,7 +21,9 @@ This document maps every enforceable rule in the Starisian Technologies standard
 The stage columns show the intended behavior once a check exists. A rule is ENFORCED only where its mechanism is
 implemented and verified (ADR-069); [`CI-Enforcement-Matrix.md`](../CI-Enforcement-Matrix.md) holds the verified status.
 Several tools named below are not shipped by this repository: git-secrets, truffleHog, license-checker, `composer
-audit`, a license-header sniff, and the custom PHPStan and ESLint rules.
+audit`, a license-header sniff, and the custom PHPStan and ESLint rules. Platform Security Standard §5.8 requires the
+vulnerability scan to block merging in every mode; `node-enforcement.yml` still only warns in draft mode, which is a
+gap in the workflow, not a relaxed rule.
 
 ---
 
@@ -195,7 +197,7 @@ audit`, a license-header sniff, and the custom PHPStan and ESLint rules.
 | Undocumented public APIs (missing DocBlocks) | PHPCS / ESLint JSDoc | Lint | (W) | (B) | (B) |
 | Commented-out code in production | PHPCS / ESLint | Lint | (W) | (B) | (B) |
 | Missing proprietary license header ([ENGINEERING-STANDARDS.md §16](../ENGINEERING-STANDARDS.md)) | Not shipped — SPECIFIED | — | — | — | — |
-| Open critical or high vulnerability findings (Platform Security Standard §5.8) | pnpm audit / composer audit | CI | (B) | (B) | (B) |
+| Open critical or high vulnerability findings (Platform Security Standard §5.8) | `pnpm audit` in `node-enforcement.yml` (NODE-AUDIT-001); `composer audit` not shipped | CI | (W) | (B) | (B) |
 | Dependency license violation | license-checker | CI | (W) | (B) | (B) |
 
 ---
