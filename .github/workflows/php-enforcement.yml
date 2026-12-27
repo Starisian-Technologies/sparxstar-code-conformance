@@ -222,7 +222,7 @@ jobs:
           set -euo pipefail
           if [[ "$INPUT_PHP_VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] \
             && [ "$(printf '%s\n%s\n' "$INPUT_PHP_VERSION" "$PHP_FLOOR" | sort -V | head -1)" != "$PHP_FLOOR" ]; then
-            echo "::warning::PHP-VER-001: this repository's checks run on PHP $INPUT_PHP_VERSION, below the supported floor $PHP_FLOOR. Raise php-version in the calling workflow (docs/php-wordpress-standard.md §1.1)."
+            echo "::warning::PHP-VER-001: this repository's checks run on PHP $INPUT_PHP_VERSION, below the supported floor $PHP_FLOOR. Raise php-version in the calling workflow. Steps: REUSABLE-WORKFLOWS.md, 'Upgrading a product repository to v4', in sparxstar-code-conformance."
           fi
 
       - name: Setup PHP

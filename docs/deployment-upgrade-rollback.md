@@ -6,6 +6,8 @@ This repository deploys by publishing immutable Git tags consumed by other repos
 
 ## Upgrade guidance for consumers
 
+For v4, follow ["Upgrading a product repository to v4"](../REUSABLE-WORKFLOWS.md#upgrading-a-product-repository-to-v4). For any release:
+
 1. Move workflow references to the new tag.
 2. Run consumer CI in advisory mode if the release introduces new gates.
 3. Promote to fail-closed mode after remediation of warnings.

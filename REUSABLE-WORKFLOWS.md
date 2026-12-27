@@ -4,6 +4,8 @@ Every product repo calls reusable workflows from the coding-standards repo
 instead of writing its own CI checks. This keeps enforcement consistent
 and means a standard update fixes every repo at once.
 
+> **Already using these workflows?** Go to ["Upgrading a product repository to v4"](#upgrading-a-product-repository-to-v4).
+
 ## Source repo
 
 `Starisian-Technologies/sparxstar-code-conformance`
@@ -65,6 +67,71 @@ Retired (owner ruling, 2026-11-25; no repository called them):
 `full-quality-gate.yml`. The rules they covered are listed in
 `CI-Enforcement-Matrix.md` with their current status.
 JS/React repos (no PHP) skip the `php` job.
+
+---
+
+## Upgrading a product repository to v4
+
+For the coding agent or person moving one product repository from v3 to v4. Do
+all of it in one pull request in that repository. Nothing changes there until
+its pin moves.
+
+v4 checks code with current stable tools. It also makes the shared PHPCS
+rulesets run: before v4 they stopped before checking any file, so expect PHP
+findings nobody has seen.
+
+### Upgrade steps: every repository
+
+1. Look up the latest release tag ("Pin an exact release tag"). Set it on every
+   `uses:` line that calls this repository, and in `contract_ref`.
+2. If a gate now fails on existing code, follow "Advisory first, gate when
+   clean". Do not disable a check or add an exception to get past it.
+
+### Upgrade steps: PHP and WordPress
+
+1. Confirm that production runs WordPress 7.2 or later. Earlier versions do not
+   support PHP 8.6. If you cannot confirm it, ask the owner before merging.
+2. Set `php-version: '8.6'` on the `php-enforcement.yml` job. An explicit older
+   value overrides the new default.
+3. In `composer.json`, set `require.php` to `>=8.5` and raise the direct
+   development tools to the versions in the
+   [`wp` profile](standards/profiles/wp/v1/manifest.json). Keep
+   PHP_CodeSniffer on 3.x; the WordPress standards do not support 4. Run
+   `composer update` and commit `composer.lock`.
+4. If the repository uses a shared ruleset, run the autofixer, commit the result
+   on its own, then fix what remains by hand:
+
+   ```bash
+   vendor/bin/phpcbf --standard=vendor/starisian-technologies/coding-standards/config/phpcs/starisian-autofix.xml src/
+   ```
+
+   Fix findings under `WordPress.DB` and `WordPress.Security` in the code; never
+   silence them.
+
+### Upgrade steps: JavaScript, React and Node
+
+1. Raise the tools to the versions in the profile for the repository type:
+   [`standalone-react`](standards/profiles/standalone-react/v1/manifest.json),
+   [`standalone-node`](standards/profiles/standalone-node/v1/manifest.json) or
+   [`wp`](standards/profiles/wp/v1/manifest.json). Keep TypeScript on 6.x;
+   `typescript-eslint` does not support 7.
+2. Set `node-version: '26'` in the caller, and `packageManager` to an exact
+   pnpm 12 release.
+3. Move everything under `pnpm` in `package.json`, such as `overrides`, to
+   `pnpm-workspace.yaml`. pnpm 12 ignores the old place and only warns, so
+   security overrides left there stop working. Run `pnpm install`, commit
+   `pnpm-lock.yaml`, and check that each override still applies.
+4. If the ESLint config loads `eslint-plugin-react`, `eslint-plugin-jsx-a11y` or
+   `eslint-plugin-import` itself, wrap each in `fixupPluginRules` from
+   `@eslint/compat`, as the
+   [React example](fixtures/react-enforcement/pass/eslint.config.mjs) does. The
+   shared config already does this.
+
+### Upgrade steps: done when
+
+The standards workflow is green on the new pin, it shows no
+PHP-VER-001 warning, and the pull request lists any finding left open. To roll
+back, revert the pull request.
 
 ---
 

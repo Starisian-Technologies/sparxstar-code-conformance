@@ -23,6 +23,13 @@ release tag"): our own reusable workflows are pinned to an immutable release
 their `# vX.Y.Z` comments change only through Dependabot's `github-actions`
 updates; never look up, resolve or edit a SHA by hand.
 
+Upgrading a product repository
+------------------------------
+
+If you were sent here from a product repository to move it to a new release,
+follow `REUSABLE-WORKFLOWS.md`, "Upgrading a product repository to v4". Make the changes in
+that repository, not here.
+
 Repository role
 ---------------
 
