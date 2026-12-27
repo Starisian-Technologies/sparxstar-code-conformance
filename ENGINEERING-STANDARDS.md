@@ -13,11 +13,13 @@ runtime requirements and adopted ADRs for superseded runtime and namespace
 examples. In particular, ADR-023 governs the WordPress floor for
 ability-registering repositories and ADR-028 governs the PHP namespace.
 
-Sirus v3.0 supplies request context. Helios authorizes in the applicable stack.
-ADR-047 excludes dependencies on both from 3iAtlas. Product-family standards
-govern product behavior and capture profiles under ADR-035. Platform-wide
-Africa-first, offline-first and commercial obligations are being received by
-architecture governance. The legacy clauses remain below during migration.
+Platform boundaries for request context and authorization, and the
+platform-wide Africa-first, offline-first and commercialization obligations,
+live in the architecture governance registry's legacy engineering policy record (`docs/legacy-engineering-policy.md`).
+That record received them from §§1, 7, 8, 16 and 20 of this
+document, which now point to it instead of restating them. ADR-047 limits where
+the request-context and authorization dependencies apply. Product-family
+standards govern product behavior and capture profiles under ADR-035.
 
 1\. Engineering Principles (Non-Negotiable)
 -------------------------------------------
@@ -28,13 +30,12 @@ These do not change with tools, frameworks, or vendors.
 
 -   **Correctness over speed** --- broken fast systems cost more than slow correct ones
 
--   **Offline is a state, not an error**
-
 -   **Global scope is hostile** --- everything must be explicitly namespaced or prefixed
 
 -   **Platform independence where possible, platform optimization where necessary**
 
--   **Design for weakest environments first (2G, low RAM, old Android)**
+-   **Africa-first and offline-first:** the obligations are in the architecture governance registry's legacy engineering
+    policy record (`docs/legacy-engineering-policy.md`)
 
 * * * * *
 
@@ -84,7 +85,8 @@ Never allowed.
 
 -   (M) WordPress 7.2+
 
--   (M) WordPress VIP standards override PSR when conflicting
+-   (M) PSR is the primary PHP standard. Where a PSR requirement would break WordPress compatibility, the WordPress VIP
+    coding standard takes precedence only as narrowly as necessary, without weakening security or code quality (ADR-069)
 
 -   (M) Multisite-first architecture --- never retrofitted
 
@@ -105,7 +107,7 @@ Never allowed.
 
 ### Namespaces
 
--   (M) `Starisian\{Product}\{Component}` — replace `{Product}` with the product-specific namespace defined in that product's standards
+-   (M) `Starisian\Sparxstar\{Product}\…` for new and materially touched code (ADR-028)
 
 -   (X) Abbreviations or deviations
 
@@ -127,7 +129,17 @@ Never allowed.
 
     -   DB tables
 
-Each product defines its own prefix in that product's standards (e.g. `myproduct_action`, `myproduct_post_type`). Every global identifier MUST carry the product prefix.
+Global identifiers MUST carry the tier prefix set by ADR-016 §3, as amended by ADR-028:
+
+| Identifier | Pattern |
+| --- | --- |
+| Functions | `spx_` prefix (ADR-016, Manifest Protocol) |
+| Hooks (`do_action()`, `apply_filters()`) | `sparxstar_{product}_{event}` |
+| DB tables | `{$wpdb->prefix}sparx_{product}_{name}` |
+| CPTs, taxonomies, meta keys, options | `sparx_{product}_{name}` |
+
+The PHP class-name prefix is not settled (ADR-028 leaves it open), so this
+standard does not set one.
 
 -   (X) Unprefixed global identifiers
 
@@ -171,15 +183,11 @@ Each product defines its own prefix in that product's standards (e.g. `myproduct
 6\. Stack Awareness (Production Model)
 --------------------------------------
 
-### Preferred Production Stack
+### Production Stack
 
-Cloudflare (CDN, WAF, Workers)\
-→ Nginx\
-→ Varnish\
-→ Apache\
-→ PHP-FPM\
-→ MariaDB\
-→ Redis
+The production stack, including CDN, edge, web server, cache and database, comes
+from the platform's approved list (Platform Security Standard §5.2). No
+repository chooses its own vendor or provider.
 
 ### Rule
 
@@ -223,37 +231,8 @@ These are **organization-wide primitives**, not optional plugins.
 8\. Africa-First Performance Model
 ----------------------------------
 
-### Network
-
--   (M) Design for 2G/3G baseline
-
--   (M) Resumable uploads (TUS) for unreliable networks
-
--   (M) Generous timeouts (≥30s)
-
-### Device
-
--   (M) Optimize for low RAM (1--2GB)
-
--   (M) Avoid heavy client computation
-
--   (M) Mobile-first UI
-
-### Offline
-
--   (M) Offline state required
-
--   (M) Service Worker for data-input features
-
--   (M) IndexedDB for persistence
-
--   (X) localStorage for critical data
-
-### Sync
-
--   (M) Resumable
-
--   (M) Idempotent (no duplication/corruption)
+The network, device, offline and sync obligations are in the architecture governance registry's legacy engineering
+policy record (`docs/legacy-engineering-policy.md`).
 
 * * * * *
 
@@ -295,9 +274,7 @@ These are **organization-wide primitives**, not optional plugins.
 
 -   (M) Abstracted storage layer
 
--   (P) Cloudflare R2 primary
-
--   (P) S3 fallback
+-   (M) Object storage from the platform's approved list (Platform Security Standard §5.2)
 
 -   (X) Hardcoded storage URLs
 
@@ -371,7 +348,7 @@ These are **organization-wide primitives**, not optional plugins.
 14\. Geo & Privacy
 ------------------
 
--   (M) GeoIP2 for geolocation
+-   (M) Geolocation provider from the platform's approved list (Platform Security Standard §5.2)
 
 -   (M) IP anonymization (last octet zeroed)
 
@@ -382,13 +359,12 @@ These are **organization-wide primitives**, not optional plugins.
 15\. Testing Strategy
 ---------------------
 
--   (M) PHPUnit (backend)
+-   (M) Test categories follow the repository's actual responsibilities and risks (Definition of Completeness §20). Not
+    every category applies to every repository.
 
--   (M) Jest (frontend)
-
--   (M) Playwright (E2E)
-
--   (M) axe-core (accessibility)
+-   (M) Test tooling follows the lane profile in [docs/STD-TOOLCHAIN-001.md](docs/STD-TOOLCHAIN-001.md) (ADR-019,
+    Proposed): PHPUnit for PHP, Vitest for standalone JavaScript and TypeScript, Playwright with axe-core where a
+    repository has a user interface
 
 -   (S) Puppeteer for automation tasks
 
@@ -397,19 +373,31 @@ These are **organization-wide primitives**, not optional plugins.
 16\. Commercialization Standards
 --------------------------------
 
--   (M) No hardcoded credentials
+The commercialization obligations are in the architecture governance registry's legacy engineering policy record
+(`docs/legacy-engineering-policy.md`). This section sets how
+Starisian Technologies' own source files meet the license-header obligation.
+ADR-068 makes the organization's proprietary-license repository the
+authoritative source for the license text and headers.
 
--   (M) No undocumented APIs
+-   (M) Every Starisian Technologies source file carries the proprietary license header defined in `LICENSE_HEADER.md`
+    in that repository, from its applicable approved release (ADR-068). The wording is defined there only; this document
+    does not restate it.
 
--   (M) Capability-based access control
+-   (M) Primary source files use the Full header. Secondary and supporting files, such as helpers, configuration and
+    templates, use the Short header.
 
--   (M) License headers in all files: the Starisian Technologies proprietary license header, as defined in `LICENSE_HEADER.md` in the organization's proprietary-license template repository. No SPDX identifier, GPL, BSL or other license header.
+-   (M) Change only the comment delimiters for the file's language, never the wording.
 
--   (M) Dependency license audit
+-   (M) The header comes first in the file, before imports, docstrings and directives. Two exceptions: a shebang stays
+    on line 1, and a PHP file keeps its opening `<?php` line first.
 
--   (X) Commented-out code in production
+-   (M) No SPDX identifier, GPL, BSL or other license header on Starisian Technologies' own files.
 
--   (X) Untracked TODOs
+-   (X) The proprietary header on third-party, vendored or generated material. Those keep their upstream notices.
+    Separately licensed repositories and approved exceptions follow ADR-068 decision 4.
+
+-   Files that cannot hold comments, such as JSON, are covered by the license file alone. `LICENSE_HEADER.md` lists the
+    remaining exemptions.
 
 * * * * *
 
@@ -466,21 +454,11 @@ For an applicable release candidate under ADR-053 through ADR-055, complete thes
 19\. Enforcement Model
 ----------------------
 
--   (M) CI blocks merge on:
+-   (M) A pull request merges only when CI is green and it has zero unresolved review threads (ADR-037). Lint, test and
+    static-analysis failures fail CI.
 
-    -   lint failure
-
-    -   test failure
-
-    -   static analysis failure
-
--   (M) Exceptions require:
-
-    -   documented reason
-
-    -   linked issue
-
-    -   defined resolution path
+-   (M) Exceptions carry the fields required by Definition of Completeness §43 and are approved as ADR-069 requires.
+    Coding agents do not create exceptions.
 
 * * * * *
 

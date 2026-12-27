@@ -15,8 +15,10 @@ All rules in the [Standards Handbook](standards-handbook.md) apply in full. This
 - JavaScript (ES2022+) — strict mode required
 - React (latest stable) — functional components with hooks
 - ESLint (enforced, not auto-fixed)
-- Webpack / Vite — bundle size enforced at build time
-- Jest (unit/integration testing)
+- Bundler per lane (STD-TOOLCHAIN-001 §9, ADR-019, Proposed): Vite for standalone React; `@wordpress/scripts` in the
+  WordPress lane — bundle size enforced at build time
+- Unit and integration tests: Vitest for standalone React; the runner supplied by `@wordpress/scripts` in the WordPress
+  lane
 - Playwright (E2E testing)
 - axe-core (accessibility)
 
@@ -215,11 +217,12 @@ Offline is a required state, not an error condition.
 
 | Construct | Convention | Example |
 | :---- | :---- | :---- |
-| Components | PascalCase | `AudioRecorder` |
+| Components | PascalCase | `RecordButton` |
+| Exported types, interfaces and components that cross a service boundary | `SPX` prefix (ADR-016 §3) | `SPX{Product}{Name}` |
 | Hooks | camelCase prefixed `use` | `useRecordingState` |
 | Constants | SCREAMING_SNAKE_CASE | `MAX_BLOB_SIZE_BYTES` |
 | Variables/functions | camelCase | `handleUpload` |
-| Files (components) | PascalCase | `AudioRecorder.jsx` |
+| Files (components) | PascalCase | `RecordButton.jsx` |
 | Files (hooks/utils) | camelCase | `useRecordingState.js` |
 
 ---
@@ -282,7 +285,8 @@ try {
 
 # 12. Testing
 
-- (M) Jest for unit and integration tests
+- (M) Unit and integration tests with the lane's runner: Vitest for standalone React (Jest requires an exception,
+  STD-TOOLCHAIN-001 §9.2); `@wordpress/scripts` in the WordPress lane
 - (M) Playwright for E2E tests covering critical user paths
 - (M) axe-core automated accessibility checks in CI
 - (M) Test files colocated with source or in `__tests__/` directory
