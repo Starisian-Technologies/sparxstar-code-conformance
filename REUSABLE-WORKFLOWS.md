@@ -547,29 +547,19 @@ need the updates. If Release Please produces no release pull request, use an
 owner-authorized Conventional Commit with a `Release-As` footer to request the
 intended version. Release Please still prepares the release pull request.
 
+The release report, the owner's `release` authorization and the separation of
+deployment follow Definition of Completeness §28 and ADR-053 through ADR-055;
+this section does not restate them. The repository-specific mechanics are:
+
 1. **The agent decides when merged work warrants a release:** a user-facing
    change, a fix that should reach production, or a database migration.
-2. **The agent tells the owner, and posts the same message on the release
-   pull request:**
-
-   ```text
-   Ready to release vX.Y.Z
-   - <what changes for users, one line each>
-   Database changes: yes | no
-   This goes to production when you reply release.
-   ```
-
-   For a library or tooling repository, the last line is instead: "This
-   publishes a new version; nothing in production changes." Take `vX.Y.Z`
-   from the release pull request's title; never write it from memory.
+2. **The agent reports "Ready to release vX.Y.Z"** with the contents §28
+   requires, and posts the same report on the release pull request. Take
+   `vX.Y.Z` from the release pull request's title; never write it from memory.
 3. **Only the owner's reply "release" merges the release pull request.** No
    agent merges one on its own judgement.
-4. **What a release does depends on the repository:**
-   - A repository that deploys on every merge to `main` switches to deploying
-     on release (the `vX.Y.Z` tag or GitHub Release), not on merge.
-   - A repository that deploys through the droplet process runs it right after
-     the release.
-   - Libraries and tooling only publish the version.
+4. **A release never authorizes a deployment.** Deployment authorization is
+   separate (§28). Libraries and tooling only publish the version.
 
 WordPad is outside this process.
 
@@ -633,19 +623,18 @@ through its findings can pass `cost_policy: advisory` for a while.
    updates, each major update as its own pull request, one pull request for
    security updates, `open-pull-requests-limit: 5`, and a 3-day cooldown on
    version updates (security updates are never delayed). Dependabot pull
-   requests follow the applicable verification lane in ADR-061.
+   requests pass applicable verification before merging (ADR-070).
    *Checked (DEP-001): the file exists, is weekly, groups minor and patch
    updates and all security updates, and sets the limit to 5 or less.*
    (A later owner instruction on 2026-11-26 replaced the earlier "all updates
    in one group".)
 
-   Follow [ADR-061](https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/decisions/ADR-061-hybrid-dependabot-verification.md)
+   Dependency verification follows ADR-061 as amended by ADR-069 and ADR-070,
+   Definition of Completeness §§34–37 and Platform Security Standard §5.8,
    using the [high-risk dependency list](config/high-risk-dependencies.json).
-   Current required checks and review gates stay in force. Until governing
-   supersession is published, ADR-059 remains authoritative. Split incompatible dependencies into separate groups and process
-   urgent security updates outside the weekly version schedule. Suspend routine
-   automatic merges while main is red. Never release or deploy from a failing
-   default branch.
+   Every dependency update passes applicable verification before merging;
+   ADR-061's merge-before-CI permission no longer applies (ADR-070).
+   ADR-059 is superseded by ADR-061.
 
 `changed-paths.yml` reads the changed files from the GitHub compare API with
 the caller's token. Anything it cannot classify safely (a new branch, a manual
@@ -672,9 +661,12 @@ without being echoed, checks that every caller template passes, and runs the
 real check on this repository.
 
 The same job also runs the platform security and data protection checks
-(DATA-001 data inventory, TLS-001 verified database TLS, NEON-001 no Neon
-hosts). They are warn-only until the date in `SECURITY_ENFORCE_FROM`, then
+(DATA-001 data inventory, TLS-001 verified database TLS, NEON-001 legacy Neon
+host detection). They are warn-only until the date in `SECURITY_ENFORCE_FROM`, then
 failing; the `security_policy` input overrides that (`advisory` or `gate`).
+Definition of Completeness §46 registers these as warn-only proposals: any
+escalation needs technical authorization, and the Neon check applies only
+after an approved migration away from Neon is confirmed complete.
 A service repository declares `service: true` in `.github/credential-policy.yml`.
 What each check flags, and why, is in the
 [README](README.md#platform-security-and-data-protection-checks).

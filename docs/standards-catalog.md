@@ -2,7 +2,10 @@
 
 **Version:** 0.2
 
-**Scope:** Organization-wide. Governs how Starisian Technologies writes code on every product, every client, forever. Product-specific material (platform architecture, seam contracts, governance decisions) lives in that product's own standards and decision repos — never here.
+**Scope:** Organization-wide. Governs how Starisian Technologies writes code on every product, every client, forever.
+Product-specific material lives in the product specification registry, seam contracts in the contracts registry, and
+governance decisions (ADRs, invariants, open questions) in the architecture governance registry (ADR-062, as amended by
+ADR-065) — never here.
 
 **Admission rule:** a standard earns its place by being enforceable — if no tool can check it, it's guidance inside an existing document, not a new standard.
 

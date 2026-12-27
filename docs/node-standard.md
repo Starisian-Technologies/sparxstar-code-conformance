@@ -12,18 +12,18 @@ All rules in the [Standards Handbook](standards-handbook.md) apply in full. This
 
 ## Stack
 
-- Node.js LTS (latest active LTS release — not current, not end-of-life)
-- TypeScript 5+ — strict mode required for all services
-- Express or Fastify — no other HTTP frameworks without architectural justification
-- ESLint + `@typescript-eslint` (enforced, not auto-fixed)
-- Jest (unit/integration testing)
+- Node.js: a current, stable, supported release under the approved runtime baseline (ADR-069, ADR-071); see §1
+- TypeScript, ESLint, `typescript-eslint` and Vitest at the versions in the `standalone-node` lane profile
+  ([STD-TOOLCHAIN-001](STD-TOOLCHAIN-001.md) §9.3, ADR-019, Proposed); TypeScript strict mode required for all services
+- HTTP framework from the platform's approved list (Platform Security Standard §5.2)
 - Playwright (E2E testing where applicable)
 
 ---
 
 # 1. Runtime Policy
 
-- (M) Node.js LTS only — never use a non-LTS or end-of-life release in production
+- (M) The Node.js floor is the `engines.node` value. A floor stated in prose carries the date its upstream support ends
+  (ADR-041). The newest LTS is not a separate requirement (ADR-071). Never run past upstream end-of-life.
 - (M) TypeScript strict mode (`"strict": true` in `tsconfig.json`)
 - (M) `"type": "module"` in `package.json` for new services — ESM only, no CommonJS in new code
 - (X) Dynamic `require()` in production code
@@ -156,7 +156,8 @@ router.post('/upload', asyncHandler(async (req, res) => {
 
 - (M) Parameterized queries only — no string interpolation
 - (M) All queries must have explicit `LIMIT` — no unbounded queries
-- (M) Use an ORM or query builder that enforces parameterization (e.g., Prisma, Knex)
+- (M) Use an ORM or query builder that enforces parameterization, from the platform's approved list (Platform Security
+  Standard §5.2)
 - (M) Connection pooling required — no single connection per request
 - (X) Raw SQL string concatenation
 
@@ -180,7 +181,8 @@ const records = await db.raw(`SELECT * FROM submissions WHERE status = '${status
 
 # 6. Caching
 
-- (M) Redis for distributed cache — never in-memory cache shared across processes
+- (M) A distributed cache from the platform's approved list (Platform Security Standard §5.2) — never in-memory cache
+  shared across processes
 - (M) All cache keys namespaced by service and entity type
 - (M) All cache entries have explicit TTL
 - (M) Write operations invalidate related cache entries immediately
@@ -270,7 +272,8 @@ console.log('Got chunk', chunkIndex);
 
 - (M) All input validated and sanitized before processing
 - (M) Rate limiting enforced at server level (complement to edge-layer limits in the handbook)
-- (M) Secrets managed via environment variables — never committed to source code
+- (M) Secrets come from an approved secrets provider (ADR-057; Platform Security Standard §5.4) — never committed to
+  source code
 - (M) CORS configured explicitly — no wildcard `*` in production
 - (M) All authority-layer checks performed before governed actions
 - (X) Hardcoded credentials, API keys, or secrets in source or config files
@@ -280,17 +283,20 @@ console.log('Got chunk', chunkIndex);
 
 # 11. Dependency Management
 
-- (M) **Package manager: `pnpm` (per ADR-017).** No `npm` or `yarn` invocations in workflows, scripts, READMEs, Dockerfiles, or `Makefile`s.
+- (M) **Package manager: `pnpm`.** ADR-069 names npm for JavaScript and TypeScript unless an alternative is approved;
+  approval for pnpm is an open question on this repository's tracking issue. No `npm` or `yarn` invocations in
+  workflows, scripts, READMEs, Dockerfiles, or `Makefile`s.
 - (M) `pnpm-lock.yaml` committed and kept current; `package-lock.json` and `yarn.lock` MUST NOT exist alongside it.
 - (M) `package.json` declares the pinned pnpm version via the `packageManager` field (e.g. `"packageManager": "pnpm@12.x.y"`); Corepack honors this automatically.
 - (M) CI installs with `pnpm install --frozen-lockfile` (strict equivalent of `npm ci`).
 - (M) Dependency license audit before adding any new package.
 - (M) Regular dependency vulnerability scan (`pnpm audit` or equivalent) in CI.
 - (X) `npm install`, `npm ci`, `yarn install`, or any non-pnpm package-manager invocation in any repo with a `package.json`.
-- (X) Packages with known high/critical CVEs without documented mitigation.
+- (X) Open critical or high vulnerability findings. Fix deadlines and the merge block follow Platform Security Standard
+  §5.8.
 - (X) Packages with no active maintenance and no plan for replacement.
 
-| **FAIL** | repo contains `package-lock.json` or `yarn.lock` (per ADR-017) |
+| **FAIL** | repo contains `package-lock.json` or `yarn.lock` |
 | :---- | :---- |
 | **FAIL** | `package.json` missing `packageManager: "pnpm@..."` field |
 | **FAIL** | CI workflow invokes `npm install`, `npm ci`, or `yarn install` |
@@ -299,7 +305,7 @@ console.log('Got chunk', chunkIndex);
 
 # 12. Testing
 
-- (M) Jest for unit and integration tests
+- (M) Vitest for unit and integration tests (STD-TOOLCHAIN-001 §9.3; Jest requires an exception)
 - (M) All route handlers tested with happy path and error path
 - (M) All authority-layer integration points have integration tests
 - (M) Test database distinct from development database — never test against production data

@@ -14,8 +14,8 @@ All rules in the [Standards Handbook](standards-handbook.md) apply in full. This
 
 - PHP: see §1.1 for the supported window
 - WordPress 7.2+ (latest stable; the first release that supports PHP 8.6)
-- WordPress VIP standards — override PSR when conflicting
-- PSR-1, PSR-4, PSR-12 everywhere else
+- PSR-1, PSR-4, PSR-12 as the primary PHP standards; the WordPress VIP coding standard takes precedence only where a PSR
+  requirement would break WordPress compatibility, and only as narrowly as necessary (ADR-069)
 - MariaDB (latest stable) via `$wpdb` or abstracted query layer
 - Redis (object cache)
 - OPcache (bytecode cache)
@@ -86,7 +86,7 @@ function process($path, $duration) { ... }  // no types
 
 ## 3.1 PHP Namespaces
 
-- (M) `Starisian\{Product}\{Component}` — replace `{Product}` with the product-specific namespace defined in that product's standards
+- (M) `Starisian\Sparxstar\{Product}\…` for new and materially touched code (ADR-028)
 - (X) Abbreviations or deviations from this pattern
 
 ## 3.2 WordPress Global Scope
@@ -103,7 +103,15 @@ This applies to:
 - options
 - database tables
 
-Each product defines its own prefix in that product's standards (e.g. `myproduct_action`, `myproduct_post_type`). Every global identifier MUST carry the product prefix; unprefixed identifiers are forbidden regardless of name choice.
+Every global identifier MUST carry its ADR-016 tier prefix (ADR-016 §3, as amended by ADR-028); unprefixed identifiers
+are forbidden regardless of name choice:
+
+- functions: `spx_` (ADR-016, Manifest Protocol)
+- hooks: `sparxstar_{product}_{event}`
+- database tables: `{$wpdb->prefix}sparx_{product}_{name}`
+- custom post types, taxonomies, meta keys and options: `sparx_{product}_{name}`
+
+The PHP class-name prefix is not settled (ADR-028 leaves it open).
 
 | **FAIL** | unprefixed global function, hook, CPT, taxonomy, meta key, option, or DB table |
 | :---- | :---- |
@@ -276,7 +284,8 @@ if (!has_consent($user_id, 'recording')) {
 
 ## 10.2 PHPCS
 
-- (M) PHPCS with WordPress VIP ruleset + PSR-12
+- (M) PHPCS with the rulesets required by the `wp-plugin` lane profile in [STD-TOOLCHAIN-001](STD-TOOLCHAIN-001.md) §9.1
+  (ADR-019, Proposed)
 - (X) Auto-fix in CI — report mode only
 - (M) Lint failures block merge
 
@@ -334,8 +343,8 @@ WordPress Multisite is assumed from line one. It is never retrofitted.
 
 ```php
 // Required — handle per-site and network-wide distinctly
-$site_setting  = get_option('spx_site_mode');
-$network_value = get_site_option('spx_network_license');
+$site_setting  = get_option('sparx_{product}_site_mode');
+$network_value = get_site_option('sparx_{product}_network_license');
 
 // Required — activation covers all sites
 register_activation_hook(__FILE__, 'spx_activate');
@@ -385,7 +394,7 @@ These are organization-wide primitives, not optional plugins.
 
 # 13. Geo and Privacy
 
-- (M) GeoIP2 for geolocation
+- (M) Geolocation provider from the platform's approved list (Platform Security Standard §5.2)
 - (M) IP anonymization — last octet zeroed before logging or storage
 - (X) Trusting user-supplied location blindly
 
@@ -407,7 +416,7 @@ These are organization-wide primitives, not optional plugins.
 
 ### Automated Release Pipeline
 
-On tag (`v*`):
+For a release prepared by release-please under ADR-053 (nobody tags by hand):
 
 1. Validate version consistency
 2. Run PHPCS lint
@@ -426,13 +435,7 @@ On tag (`v*`):
 
 # 16. Commercialization
 
-- (M) No hardcoded credentials or environment values
-- (M) No undocumented public APIs — DocBlocks required on all public interfaces
-- (M) Capability-based access control for all features
-- (M) License headers in all PHP files
-- (M) Dependency license audit before adding any new package
-- (X) Commented-out code in production
-- (X) Untracked TODOs in production code
+Commercialization rules, including license headers, are in [ENGINEERING-STANDARDS.md §16](../ENGINEERING-STANDARDS.md).
 
 ---
 

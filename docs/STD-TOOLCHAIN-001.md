@@ -1,18 +1,19 @@
 # Platform Standard — Toolchain & Quality Enforcement
 
-> **STATUS: DRAFT — PROPOSAL ONLY**
-> Per AGENTS.md: "No ADR = no standard." Normative authority exists only for sections with explicit ADR citations below.
-> Uncited sections are implementation proposals pending ADR ratification; they MUST NOT be treated as binding requirements.
+> **Authority:** ADR-069 (Accepted) governs technology-specific Code Conformance standards and
+> toolchains; implementing them needs no individual ADR. This standard implements the toolchain
+> proposal in ADR-019, which is still **Proposed**. A rule is ENFORCED only once its mechanism is
+> implemented and verified (ADR-069); see `CI-Enforcement-Matrix.md` for status.
 >
-> | Cited | Section | Authority |
+> | Source | Section | Authority |
 > |-------|---------|-----------|
-> | ✅ ADR-017 | §7 Package Manager (pnpm) | Normative |
-> | ✅ ADR-042 | §8 Exception Process | Normative |
-> | ⏳ pending | §3 Three-Axis Versioning | Proposal |
-> | ⏳ pending | §4 Self-Test Fixtures | Proposal |
-> | ⏳ pending | §5 Governed-Action Gate | Proposal |
-> | ⏳ pending | §9 Profiles | Proposal |
-> | ⏳ pending | §10 Bucket Classification | Proposal |
+> | ⚠️ ADR-069 names npm unless an alternative is approved | §7 Package Manager (pnpm) | Enforced by `pnpm-enforcement.yml`; approval for pnpm is an open question on this repository's tracking issue. The gate predates that question and keeps running unchanged until it is resolved |
+> | ADR-069 (exceptions), Definition of Completeness §43, ADR-019 decision 10 (Proposed) | §8 Exception Process | Normative |
+> | ADR-019 (Proposed), under ADR-069 | §3 Three-Axis Versioning | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §4 Self-Test Fixtures | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §5 Governed-Action Gate | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §9 Profiles | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §10 Bucket Classification | Normative under ADR-069 |
 
 Standard ID: STD-TOOLCHAIN-001
 Version: 1.3
@@ -92,7 +93,9 @@ A self-test CI job runs against the fixtures in this repo to validate that pass 
 
 ## 7. Package Manager
 
-All JS/TS repositories use **pnpm** exclusively (ADR-017). `pnpm-enforcement.yml` validates lockfile presence and blocks npm/yarn usage.
+All JS/TS repositories use **pnpm** exclusively. ADR-069 names npm unless an alternative is approved; approval for pnpm
+is pending (see the authority table above). `pnpm-enforcement.yml` validates lockfile presence and blocks npm/yarn
+usage.
 
 ---
 
@@ -106,11 +109,17 @@ exceptions:
     rule: JS-TEST-001
     reason: "Migrating from Jest to Vitest — 30-day window"
     owner: "@team-handle"
-    expires: "2026-07-21"
-    approval: "ADR-042"
+    expires: "<YYYY-MM-DD>"
+    approval: "<approving authority>"
 ```
 
 Required fields: `id`, `rule`, `reason`, `owner`, `expires`, `approval`.
+
+The parser checks these six fields. Definition of Completeness §43 also requires the affected scope, the associated risk
+and compensating controls; the parser does not yet check them. Exceptions are approved by the designated governance
+authority, and coding agents do not create them (ADR-069). ADR-019 (Proposed) names the file
+`.sparxstar/standards-exceptions.yml`; the workflows read `.standards/standards-exceptions.yml`, and this document
+follows the code.
 
 Expired exceptions are **fail-closed** — CI blocks immediately. Malformed entries also block. The exceptions parser runs in every workflow before presence validation.
 
