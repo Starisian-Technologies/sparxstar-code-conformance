@@ -60,7 +60,7 @@ What you may do
 What you must NOT do
 --------------------
 
--   **Invent standards without an ADR source.** No ADR = no standard. File an open question instead.
+-   **Invent standards without an ADR source.** No ADR = no standard. Ask the owner.
 -   **Name any repository other than this one.** Not in filenames, not in prose, not in code comments, not in examples. Naming `sparxstar-code-conformance` itself is always permitted. *Exception for other repos' identifiers: see OQ-007 in `QUESTIONS.md`.*
 -   **Edit governance snapshot files** under `.github/instructions/governance/`. Auto-synced, read-only.
 -   **Mark a matrix row ENFORCED without a workflow.** Honesty rule: if no workflow checks it, the status is SPECIFIED.
@@ -112,4 +112,4 @@ When a stack lacks a dedicated standard, update the handbook and matrices to cap
 Governance reference
 --------------------
 
-Read `.github/instructions/governance/` for current decisions, invariants, and open questions. These are the rules your standards enforce. Do not assume rules not in the governance reference.
+Read `.github/instructions/governance/` for current decisions and invariants. These are the rules your standards enforce. Do not assume rules not in the governance reference.
