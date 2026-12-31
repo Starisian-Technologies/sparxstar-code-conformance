@@ -60,7 +60,7 @@ What you may do
 What you must NOT do
 --------------------
 
--   **Invent standards without an ADR source.** No ADR = no standard. Ask the owner.
+-   **Invent standards without an ADR source.** No ADR = no standard. Request an architecture decision before proceeding.
 -   **Name any repository other than this one.** Not in filenames, not in prose, not in code comments, not in examples. Naming `sparxstar-code-conformance` itself is always permitted. *Exception for other repos' identifiers: see OQ-007 in `QUESTIONS.md`.*
 -   **Edit governance snapshot files** under `.github/instructions/governance/`. Auto-synced, read-only.
 -   **Mark a matrix row ENFORCED without a workflow.** Honesty rule: if no workflow checks it, the status is SPECIFIED.
