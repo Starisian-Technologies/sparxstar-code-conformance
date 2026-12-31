@@ -164,7 +164,9 @@ class Run(unittest.TestCase):
                 rows = [line for line in summary.splitlines() if "| blocked |" in line]
                 self.assertEqual(rows, [f"| {n} | blocked | credential unavailable |"
                                         for n in range(1, len(roles) + 1)])
-                self.assertNothingRestricted(log, summary)
+                # The mask commands must carry the names; nothing else may.
+                shown = [line for line in log.splitlines() if not line.startswith("::add-mask::")]
+                self.assertNothingRestricted("\n".join(shown), summary)
 
     def test_plan_refuses_evidence_in_a_public_repository(self):
         for visibility in ("public", ""):
