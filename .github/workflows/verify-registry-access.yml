@@ -1,0 +1,275 @@
+# ============================================================
+# verify-registry-access — proves that a repository can read the registries
+# it depends on, with the existing composer-resolver App (read).
+# Sources: ADR-056, ADR-057 §2.1, ADR-073 Decisions 1 and 2, ADR-074, ADR-075.
+#
+# For each registry the caller declares, one token is minted for that one
+# repository with contents:read only. The job then resolves the registry's
+# current commit, and checks that the registry's reference file exists at
+# exactly that commit. It never downloads, prints or stores the file.
+#
+# It fails when any declared registry is not verified. A skipped or missing
+# run is not evidence of access.
+#
+# Trusted contexts only: a manual run, or a push, on the default branch. It
+# refuses pull requests, so unreviewed code never runs beside the App key. It
+# checks out no code.
+#
+# What the log shows: a registry's position in the caller's list, "verified"
+# or "blocked", and a fixed category. No response text, revision or registry
+# name (names are masked). The caller's own list is visible in its workflow
+# file and in the run's inputs.
+#
+# The registries and their reference file are fixed here, not inputs, so a
+# caller cannot point the App at any other repository or path.
+#
+# Caller: caller-templates/registry-access.yml. Procedure and failure
+# reporting: cross-repo/cross-repo-access-and-installation.md.
+# Self-test: fixtures/registry-access/test.py (credential-policy-self-test.yml).
+# ============================================================
+
+name: Verify registry access
+
+on:
+  workflow_call:
+    inputs:
+      registries:
+        description: >
+          The registries this repository is authorized to read, separated by
+          spaces: governance, product-specs, contracts. List only those that
+          apply.
+        required: true
+        type: string
+      record_evidence:
+        description: >
+          Write the access record and the verified revisions to the job
+          summary. Allowed only in a private or internal repository, and only
+          where the governance role has approved the job summary as the
+          access-controlled record.
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      COMPOSER_RESOLVER_PRIVATE_KEY:
+        description: Private key of the composer-resolver App (read).
+        required: true
+
+# The built-in token is not used; the caller's repository is never read.
+permissions: {}
+
+jobs:
+  verify:
+    name: Registry access
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The self-test runs this step and `verify` with a mock gh.
+      # Keep both step ids.
+      - name: Check the context, the list and the credentials
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          VISIBILITY: ${{ github.event.repository.visibility }}
+          REGISTRIES: ${{ inputs.registries }}
+          RECORD_EVIDENCE: ${{ inputs.record_evidence }}
+          # Presence only: the key itself never reaches a shell.
+          HAS_CLIENT_ID: ${{ vars.COMPOSER_RESOLVER_CLIENT_ID != '' }}
+          HAS_PRIVATE_KEY: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for slug in architecture-governance product-specification contracts; do
+            echo "::add-mask::sparxstar-${slug}-registry"
+          done
+
+          case "$EVENT" in
+            workflow_dispatch|push) ;;
+            *) echo "::error::Refused: run this only by hand or on a push to the default branch, never on a pull request."
+               exit 1 ;;
+          esac
+          if [[ -z "$DEFAULT_BRANCH" || "$REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "::error::Refused: run this on the default branch."
+            exit 1
+          fi
+          if [[ "$RECORD_EVIDENCE" == true && "$VISIBILITY" != private && "$VISIBILITY" != internal ]]; then
+            echo "::error::Refused: record_evidence is not allowed in a public repository."
+            exit 1
+          fi
+
+          # Everything is validated before any token is minted. A rejected
+          # value is never echoed.
+          read -r -d '' -a requested <<<"$REGISTRIES" || true
+          if [[ ${#requested[@]} -eq 0 ]]; then
+            echo "::error::Declare at least one registry."
+            exit 1
+          fi
+          declare -A seen=()
+          for role in "${requested[@]}"; do
+            case "$role" in
+              governance|product-specs|contracts) ;;
+              *) echo "::error::Refused: the list holds a registry that is not approved. Use governance, product-specs or contracts."
+                 exit 1 ;;
+            esac
+            if [[ -n "${seen[$role]:-}" ]]; then
+              echo "::error::The list names a registry twice."
+              exit 1
+            fi
+            seen[$role]=1
+          done
+
+          missing=0
+          if [[ "$HAS_CLIENT_ID" != true ]]; then
+            echo "::error::Blocked (credential unavailable): the variable COMPOSER_RESOLVER_CLIENT_ID."
+            missing=1
+          fi
+          if [[ "$HAS_PRIVATE_KEY" != true ]]; then
+            echo "::error::Blocked (credential unavailable): the secret COMPOSER_RESOLVER_PRIVATE_KEY."
+            missing=1
+          fi
+          [[ $missing -eq 0 ]] || exit 1
+
+          {
+            echo "roles=${requested[*]}"
+            for role in "${requested[@]}"; do echo "$role=true"; done
+          } >> "$GITHUB_OUTPUT"
+
+      # One token per registry, each for one repository, contents:read only.
+      # continue-on-error lets every declared registry be reported; the last
+      # step fails the job when a token is missing.
+      - name: Mint read token A
+        id: token-governance
+        if: steps.plan.outputs.governance == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.COMPOSER_RESOLVER_CLIENT_ID }}
+          private-key: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}
+          owner: Starisian-Technologies
+          repositories: sparxstar-architecture-governance-registry
+          permission-contents: read
+
+      - name: Mint read token B
+        id: token-product-specs
+        if: steps.plan.outputs.product-specs == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.COMPOSER_RESOLVER_CLIENT_ID }}
+          private-key: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}
+          owner: Starisian-Technologies
+          repositories: sparxstar-product-specification-registry
+          permission-contents: read
+
+      - name: Mint read token C
+        id: token-contracts
+        if: steps.plan.outputs.contracts == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.COMPOSER_RESOLVER_CLIENT_ID }}
+          private-key: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}
+          owner: Starisian-Technologies
+          repositories: sparxstar-contracts-registry
+          permission-contents: read
+
+      - name: Verify each declared registry
+        id: verify
+        env:
+          ROLES: ${{ steps.plan.outputs.roles }}
+          TOKEN_GOVERNANCE: ${{ steps.token-governance.outputs.token }}
+          TOKEN_PRODUCT_SPECS: ${{ steps.token-product-specs.outputs.token }}
+          TOKEN_CONTRACTS: ${{ steps.token-contracts.outputs.token }}
+          RECORD_EVIDENCE: ${{ inputs.record_evidence }}
+          VISIBILITY: ${{ github.event.repository.visibility }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OWNER=Starisian-Technologies
+          REFERENCE=SETUP.md
+
+          # Errors are dropped, not shown: they can carry restricted text.
+          api() { GH_TOKEN="$token" gh api --method GET "$@" 2>/dev/null; }
+
+          # Sets `category` (empty when verified) and `revision`.
+          check() {
+            local target="$1" scope kind
+            category=''; revision=''
+            if [[ -z "$token" ]]; then category='token unavailable'; return; fi
+            # The token must reach this one repository and nothing else.
+            if ! scope=$(api installation/repositories \
+                --jq '"\(.total_count) \(.repositories[0].full_name)"') ||
+               [[ "${scope,,}" != "1 ${target,,}" ]]; then
+              category='token scope not verified'; return
+            fi
+            # Resolve the commit first, then read at that commit, so the
+            # result cannot describe a different revision.
+            if ! revision=$(api "repos/$target/commits/HEAD" --jq '.sha') ||
+               [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+              revision=''; category='revision not verified'; return
+            fi
+            if ! kind=$(api "repos/$target/contents/$REFERENCE" \
+                -f ref="$revision" --jq '.type') || [[ "$kind" != file ]]; then
+              revision=''; category='reference file not verified'; return
+            fi
+          }
+
+          read -r -a roles <<<"$ROLES"
+          total=${#roles[@]}
+          [[ $total -gt 0 ]] || { echo "::error::Nothing was verified."; exit 1; }
+          today=$(date -u +%F)
+          position=0 blocked=0 status='' record='' revisions=''
+          for role in "${roles[@]}"; do
+            position=$((position + 1))
+            case "$role" in
+              governance)    token="$TOKEN_GOVERNANCE";    slug=architecture-governance ;;
+              product-specs) token="$TOKEN_PRODUCT_SPECS"; slug=product-specification ;;
+              contracts)     token="$TOKEN_CONTRACTS";     slug=contracts ;;
+              *) echo "::error::Nothing was verified."; exit 1 ;;
+            esac
+            check "$OWNER/sparxstar-${slug}-registry"
+            if [[ -z "$category" ]]; then
+              outcome=verified
+              echo "Registry $position of $total: verified"
+              revisions+="| $role | \`$revision\` |"$'\n'
+            else
+              outcome=blocked
+              blocked=$((blocked + 1))
+              echo "::error::Registry $position of $total: blocked ($category)"
+            fi
+            status+="| $position | $outcome | ${category:-none} |"$'\n'
+            record+="| $SOURCE_REPOSITORY | $role | registry read | composer-resolver App | $today | $RUN_URL | $outcome | ${category:-none} |"$'\n'
+          done
+
+          {
+            echo '### Registry access'
+            echo
+            echo '| Position | Outcome | Category |'
+            echo '| --- | --- | --- |'
+            printf '%s\n' "$status"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$RECORD_EVIDENCE" == true && ( "$VISIBILITY" == private || "$VISIBILITY" == internal ) ]]; then
+            {
+              echo '### Access record'
+              echo
+              echo '| Source | Target | Integration | Mechanism | Date | Run | Outcome | Category |'
+              echo '| --- | --- | --- | --- | --- | --- | --- | --- |'
+              printf '%s\n' "$record"
+              echo '### Verified revisions'
+              echo
+              echo 'Not part of a failure report.'
+              echo
+              echo '| Target | Revision |'
+              echo '| --- | --- |'
+              printf '%s\n' "$revisions"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [[ $blocked -gt 0 ]]; then
+            echo "::error::$blocked of $total registries not verified. Follow \"Access failure reporting and escalation\" in the cross-repo access guide."
+            exit 1
+          fi

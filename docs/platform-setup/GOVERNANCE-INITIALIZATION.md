@@ -5,6 +5,11 @@ existing repository, begin installation only when the owner assigned it.
 Follow the [Definition of Completeness][completeness] for applicable requirements
 and report incomplete steps, evidence gaps and unresolved governing conflicts.
 
+Work through the steps in order: each depends on the one before it. A blocked
+step blocks only the work that depends on it. In a documentation-only
+repository, such as a specification or contract registry, every step applies
+except where it says otherwise.
+
 1. **Identify scope and authority.** Record the repository purpose, type,
    owner and applicable integrations in `AGENTS.md`. Keep the bootstrap and
    freshness instructions. Resolve applicable ADRs and invariants in the
@@ -14,11 +19,13 @@ and report incomplete steps, evidence gaps and unresolved governing conflicts.
 2. **Verify App scope before running integrations.** Follow [cross-repo access
    and installation][access] for permissions and provisioning. Confirm
    `composer-resolver` can read every approved read target and `contract-sync`
-   can write to each approved destination. Confirm pull request write
+   can [write to each approved destination][write-access]. Confirm pull request write
    permission where the workflow opens a PR, and that branch policy admits
    the supported write. Check repository-specific installation scope and
    workflow sharing; an organization installation alone is insufficient.
-   Use only the existing authorized access mechanisms.
+   Use only the existing authorized access mechanisms. Install the
+   [registry access caller][registry-access] where the repository reads a
+   registry, and confirm its first run on the default branch succeeded.
 3. **Verify snapshot distribution.** For a repository requiring snapshots,
    check eligibility using the [Governance Registry interface][gov-setup]
    and the approved distribution App installation. Report pending or blocked
@@ -38,19 +45,49 @@ and report incomplete steps, evidence gaps and unresolved governing conflicts.
    interface, including its maintained fetch and propose examples and private
    workflow-sharing constraints. Never invent
    IDs or consider a compiled snapshot a substitute for registration.
-5. **Install applicable callers.** Select maintained [caller templates][callers]
-   for the actual repository type, including applicable standards, credential,
-   dependency, review and release integrations. Follow [workflow adoption][workflow]
-   for exact published tags, matching inputs and required checks. Follow the
-   current review route in the [review rules][review] and access guide.
-   Add only applicable callers; verify current protections through the
-   normal PR process.
-6. **Record installation evidence.** Record each applicable step, the relevant
-   default-branch revisions, repository-specific App access evidence and
-   current required-check results, including applicable review and contract
-   tests. Explain exclusions. A skipped job, inaccessible registry or
-   unresolved applicable item leaves that step pending. Report distribution,
-   freshness and conformance separately from installation.
+5. **Install applicable CI callers, as the repository becomes ready.** Select
+   maintained [caller templates][callers] for the actual repository type.
+   Follow [workflow adoption][workflow] for exact published tags, matching
+   inputs and required checks, and the current review route in the
+   [review rules][review] and access guide. Add checks in this order:
+
+   | When the repository has | Add |
+   | --- | --- |
+   | Documents only | [`standards-docs.yml`][docs-caller]: change detection, Markdown lint, credential policy, version check. No language, build, database or browser job. |
+   | A committed package manifest and lockfile | The template for its type, with only the jobs whose files exist, each in advisory mode |
+   | Application source and a test command that passes locally | The type, lint, build and test jobs for that code |
+   | A committed database schema or migrations | The database tests, gated on those paths |
+   | A clean advisory run of a check | Gate mode for that check ([when to switch][advisory]) |
+
+   Do not install a job for code that does not exist yet, and do not add
+   placeholder code or a skipped test to make one pass. Make a check required
+   only after it has succeeded on the default branch. Verify current
+   protections through the normal PR process.
+6. **Confirm the credential policy.** Every repository runs the shared
+   credential check, through its `credentials` job or the
+   [standalone caller][credential-caller]. Declare any deploy secrets it needs.
+   Use only names listed in the [access guide][access].
+7. **Set up dependency maintenance and releases.** Copy the
+   [Dependabot template][dependabot-caller] and keep only the ecosystems the
+   repository uses; a documentation-only repository keeps `github-actions`.
+   Add the [release caller][release-caller] only where the repository publishes
+   releases. Installing it does not authorize a release.
+8. **Record installation evidence and blockers.** Record each applicable step,
+   the relevant default-branch revisions, repository-specific App access
+   evidence and current required-check results, including applicable review and
+   contract tests. Explain exclusions. Give each integration one state:
+
+   | State | Requires |
+   | --- | --- |
+   | Verified | A successful run of that integration, in this repository |
+   | Pending | Installed or planned, with no successful run yet. Includes skipped and cancelled runs. |
+   | Blocked | A failed run or missing access, escalated |
+   | Not applicable | The reason |
+
+   Do not call an integration operational unless it is verified (ADR-073
+   Decision 2). Report authentication, distribution, freshness and conformance
+   separately from installation. Keep restricted details in the approved
+   record, as the [access failure procedure][access-failures] requires.
 
 ## At the beginning of every subsequent assignment
 
@@ -86,3 +123,10 @@ or redefine the reporting fields, access roles or escalation procedure here.
 [workflow]: SETUP.md
 [access]: ../../cross-repo/cross-repo-access-and-installation.md
 [access-failures]: ../../cross-repo/cross-repo-access-and-installation.md#access-failure-reporting-and-escalation
+[registry-access]: ../../cross-repo/cross-repo-access-and-installation.md#verify-registry-access
+[write-access]: ../../cross-repo/cross-repo-access-and-installation.md#verify-write-access-without-writing
+[docs-caller]: ../../caller-templates/standards-docs.yml
+[credential-caller]: ../../caller-templates/credential-policy.yml
+[dependabot-caller]: ../../caller-templates/dependabot.yml
+[release-caller]: ../../caller-templates/release.yml
+[advisory]: ../../REUSABLE-WORKFLOWS.md#advisory-first-gate-when-clean

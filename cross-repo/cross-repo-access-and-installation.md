@@ -113,8 +113,9 @@ The authoritative decisions take precedence over conflicting guidance.
    failure. Coding and implementation agents must not use administrative
    repository connectors directly or indirectly.
 2. **Use the approved fallback when applicable.** If coding-agent session
-   access is unavailable, use the verified reusable Actions procedure when
-   published and applicable; until then use existing approved authentication
+   access is unavailable, use the reusable Actions procedure
+   ([Verify registry access](#verify-registry-access)) when published and
+   applicable; until then use existing approved authentication
    assignments. Preserve existing snapshot controls until ADR-075 cutover is
    authorized. A fallback does not excuse escalation of unresolved failures.
 3. **Record only approved fields.** Use an approved access-controlled record,
@@ -154,6 +155,86 @@ Repository instructions, templates, and checklists link to this section
 rather than reproduce it. Do not edit generated governance files to work
 around access failures. This procedure is documented; it does not claim
 that every step is automated or authorize the ADR-075 cutover.
+
+### Verify registry access
+
+`verify-registry-access.yml` is the reusable Actions procedure for proving that
+a repository can read the platform registries (ADR-073 Decision 2, ADR-075).
+It uses only the composer-resolver App.
+
+> **Available from the first release that contains it.** It becomes the
+> mandatory fallback only once that release is published (ADR-073 Decision 2).
+> Until then keep the existing approved authentication assignments. A
+> repository whose own verification workflow already works keeps it; do not
+> replace it for consistency alone.
+
+**Set it up.** Copy `caller-templates/registry-access.yml` to
+`.github/workflows/registry-access.yml`, set the release tag, and list only the
+registries the repository is authorized to read. The list is visible in the
+file and in the run log, so in a public repository ask the owner before adding
+it. Merging the file to `main` starts the first run. Run it again by hand after
+a failure is fixed or a registry is added.
+
+**What it does.** For each declared registry it mints a token for that one
+registry with `contents: read`, confirms that the token reaches nothing else,
+resolves the current commit, and checks that the registry's reference file
+exists at that commit. It does not download the file. Registries, reference
+path and permission are fixed in the workflow; a caller cannot name others. It
+refuses pull requests and any branch other than the default.
+
+**Read the result.**
+
+| Outcome | Meaning | Next step |
+| --- | --- | --- |
+| `verified` for every registry | Reading works from this repository's Actions | Record the evidence |
+| `blocked (credential unavailable)` | The variable or secret did not reach this run | Check its name, its visibility to this repository and the caller's `secrets:` line |
+| `blocked (token unavailable)` | No token was issued | Escalate; the cause is not established by this result |
+| `blocked (token scope not verified)` | The token's repository list was unreadable or not exactly the one registry | Escalate |
+| `blocked (revision not verified)` or `blocked (reference file not verified)` | The registry could not be read as expected | Escalate |
+| Skipped, cancelled or never run | Not evidence | Leave the integration pending |
+
+Escalate with [Access failure reporting and escalation](#access-failure-reporting-and-escalation).
+Any blocked registry fails the run; the others are still reported.
+
+**Record the evidence.** The run shows only each registry's position in the
+list, its outcome and its category. In a private or internal repository,
+`record_evidence: true` also writes the record's fields and, separately, the
+verified commits to the job summary. Turn it on only where the governance role
+has approved the job summary as the access-controlled record. It is refused in
+public repositories: record that evidence in the approved location instead.
+The setup actions print their own messages, which the workflow cannot suppress;
+registry names in them are masked. Do not copy those messages anywhere.
+
+**What it does not prove.** Success covers reading, from GitHub Actions, in this
+repository, on that date. It says nothing about:
+
+- coding-agent session access, which is a separate path: verify it in the
+  session, and never give a session App signing credentials (Block D);
+- Dependabot runs, which read a different secret store;
+- write access (next section);
+- snapshot distribution, freshness or conformance.
+
+### Verify write access without writing
+
+The contract-sync App is verified separately from reading, one destination at a
+time, and without changing the destination.
+
+1. Use a workflow already on the default branch, started by `workflow_dispatch`.
+   Never use a pull request.
+2. Mint with [the canonical mint block](#the-canonical-mint-block), using
+   `CONTRACT_SYNC_CLIENT_ID` and `CONTRACT_SYNC_PRIVATE_KEY`, exactly one
+   approved destination in `repositories:`, and `permission-contents: write`.
+   Add `permission-pull-requests: write` only if the integration opens pull
+   requests.
+3. Add no step that uses the token. Do not push a test commit, branch or file.
+4. Record the outcome with the fields in
+   [Access failure reporting and escalation](#access-failure-reporting-and-escalation).
+
+A token is issued only if the App is installed on that destination and holds
+the requested permissions, so an issued token verifies those two things. It
+does not prove that branch rules admit the write. The write integration is
+verified once its first authorized run succeeds at the destination; until then
+report it as pending. No shared workflow automates this check.
 
 ### Repository-level provisioning tool
 

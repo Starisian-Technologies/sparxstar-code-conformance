@@ -24,6 +24,7 @@ Every product repo enforces these standards by calling the reusable workflows in
 | WordPress plugin / PHP | [caller-templates/standards-php-wordpress.yml](caller-templates/standards-php-wordpress.yml) |
 | Standalone React app | [caller-templates/standards-react.yml](caller-templates/standards-react.yml) |
 | Standalone Node.js / TypeScript | [caller-templates/standards-node.yml](caller-templates/standards-node.yml) |
+| Documentation only | [caller-templates/standards-docs.yml](caller-templates/standards-docs.yml) |
 
 **Step 2.** Copy the template verbatim into `.github/workflows/standards.yml` in your product repo.
 

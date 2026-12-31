@@ -1,0 +1,82 @@
+# Drop this file into a documentation-only repository (a specification or
+# contract registry, a policy or handbook repository) at:
+#   .github/workflows/standards.yml
+#
+# It holds only the checks that apply where there is no application code:
+# Markdown lint, the credential policy and the version-drift check. Do not add
+# language, dependency-install, build or browser jobs until the repository holds
+# code for them to check. When it does, move to the template for that repository
+# type (REUSABLE-WORKFLOWS.md, "Step 1").
+#
+# Registry access is verified separately: caller-templates/registry-access.yml.
+#
+# Pin: replace every RELEASE_TAG with the latest release tag of
+# sparxstar-code-conformance. Look it up; do not copy a number from any
+# document (ADR-053 decision 3):
+#   gh api repos/Starisian-Technologies/sparxstar-code-conformance/releases \
+#     --jq '[.[] | select(.immutable and (.draft | not) and (.prerelease | not))][0].tag_name'
+# Only an immutable GitHub Release qualifies (one published after immutable
+# releases were enabled); a bare tag or an older release does not.
+# Never @main, and never the frozen `v1` alias.
+
+name: Platform Standards
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# CI cost rules: one run per PR or ref; cancel superseded runs on pull
+# requests only, never on main.
+concurrency:
+  group: ${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # CI cost rules: one small job (no checkout) classifies the change. Only
+  # changelog and generated governance snapshot changes skip the jobs below;
+  # other Markdown does not.
+  changes:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/changed-paths.yml@RELEASE_TAG
+    permissions:
+      contents: read
+
+  markdownlint:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/markdownlint.yml@RELEASE_TAG
+    permissions:
+      contents: read
+    with:
+      # draft only warns. Change it to production once a run reports no
+      # findings (REUSABLE-WORKFLOWS.md, "Advisory first, gate when clean").
+      mode: draft
+
+  credentials:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    # ADR-056. Reads files only; no secrets.
+    uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/credential-policy.yml@RELEASE_TAG
+    permissions:
+      contents: read
+
+  version-check:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    # contract_ref MUST match the tag pinned above; bump them together. The
+    # drift record is written on main only. Both secrets already exist; see
+    # cross-repo/cross-repo-access-and-installation.md.
+    uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/version-drift-enforcement.yml@RELEASE_TAG
+    permissions:
+      contents: read
+    with:
+      contract_ref: RELEASE_TAG
+      write_drift_record: ${{ github.event_name == 'push' }}
+    secrets:
+      COMPOSER_RESOLVER_PRIVATE_KEY: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}
+      CONTRACT_SYNC_PRIVATE_KEY: ${{ secrets.CONTRACT_SYNC_PRIVATE_KEY }}

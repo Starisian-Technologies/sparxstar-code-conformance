@@ -57,6 +57,7 @@ Not every repo needs every job. Include only what applies:
 | `media` | `media-enforcement.yml` | Repo records, uploads, or processes audio/video |
 | `changes` | `changed-paths.yml` | **Always** — first job; gates every other job (CI cost rules) |
 | `credentials` | `credential-policy.yml` | **Always** — every repo (ADR-056; also checks the CI cost rules) |
+| `registry-access` | `verify-registry-access.yml` | Repo reads a platform registry — own file, template `caller-templates/registry-access.yml`; [procedure](cross-repo/cross-repo-access-and-installation.md#verify-registry-access) |
 | `analyze` | `caller-templates/codeql.yml` | Repo has CodeQL-supported code (CI cost rules: PRs + weekly, not on push) |
 | `js` / `css` / `formatting` / `markdownlint` | `js-standards.yml`, `css-standards.yml`, `formatting.yml`, `markdownlint.yml` | ESLint + `tsc`, Stylelint, Prettier, markdownlint — template `caller-templates/standards-lint.yml`, self-test `lint-workflows-self-test.yml` |
 
@@ -164,6 +165,7 @@ that matches your repo into your repo's `.github/workflows/` directory as
 | `wp-plugin` | `caller-templates/standards-php-wordpress.yml` | `.github/workflows/standards.yml` |
 | `standalone-react` | `caller-templates/standards-react.yml` | `.github/workflows/standards.yml` |
 | `standalone-node` | `caller-templates/standards-node.yml` | `.github/workflows/standards.yml` |
+| Documentation only (no application code) | `caller-templates/standards-docs.yml` | `.github/workflows/standards.yml` |
 
 The template is the only file you add. You do not copy the enforcement
 workflows themselves — they live here and your caller references them.

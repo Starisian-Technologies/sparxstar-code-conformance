@@ -27,6 +27,7 @@ themselves mint tokens to reach private dependencies, so consumers still pass
 | Know which rule IDs a gate enforces | [`CI-Enforcement-Matrix.md`](../../CI-Enforcement-Matrix.md) |
 | Read the standards themselves | [`docs/standards-catalog.md`](../standards-catalog.md) |
 | Wire a **brand-new** repo end to end | `starisian-technologies-proprietary-license` → `GOVERNANCE-SETUP.md` — *landing on that repo's open governance-wiring PR; not yet on its default branch* |
+| Prove a repo can read the registries it depends on | [Verify registry access](../../cross-repo/cross-repo-access-and-installation.md#verify-registry-access) |
 | Authenticate to another repo (Apps, secret and variable names, where private repos keep them) | [`cross-repo/cross-repo-access-and-installation.md`](../../cross-repo/cross-repo-access-and-installation.md) — the canonical home |
 
 ---
@@ -38,7 +39,8 @@ failures, so they are stated once, here, at the point of use.
 
 **1. Copy the caller template; do not hand-write the caller.**
 `caller-templates/` has one file per repo type — `standards-php-wordpress.yml`,
-`standards-react.yml`, `standards-node.yml`, plus `dependabot.yml`. They sit
+`standards-react.yml`, `standards-node.yml`, `standards-docs.yml` (documentation
+only), plus `dependabot.yml`. They sit
 beside the workflows they call, so they are correct by construction. A
 hand-written caller is how a repo ends up passing a secret the pinned tag does
 not declare.
