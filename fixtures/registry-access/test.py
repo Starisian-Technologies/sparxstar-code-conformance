@@ -156,6 +156,16 @@ class Run(unittest.TestCase):
         self.assertNotIn("PRIVATE_KEY", self.refused("CLIENT_ID", HAS_CLIENT_ID="false"))
         self.assertNotIn("CLIENT_ID", self.refused("PRIVATE_KEY", HAS_PRIVATE_KEY="false"))
 
+    def test_a_missing_credential_still_reports_every_declared_registry(self):
+        for roles in (ROLES, ROLES[:1]):
+            for missing in ("HAS_CLIENT_ID", "HAS_PRIVATE_KEY"):
+                code, log, out, summary, _ = self.plan(**{"REGISTRIES": " ".join(roles), missing: "false"})
+                self.assertEqual((code, out), (1, ""), log)
+                rows = [line for line in summary.splitlines() if "| blocked |" in line]
+                self.assertEqual(rows, [f"| {n} | blocked | credential unavailable |"
+                                        for n in range(1, len(roles) + 1)])
+                self.assertNothingRestricted(log, summary)
+
     def test_plan_refuses_evidence_in_a_public_repository(self):
         for visibility in ("public", ""):
             self.refused("public repository", RECORD_EVIDENCE="true", VISIBILITY=visibility)

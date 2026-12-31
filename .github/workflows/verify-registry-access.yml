@@ -131,7 +131,19 @@ jobs:
             echo "::error::Blocked (credential unavailable): the secret COMPOSER_RESOLVER_PRIVATE_KEY."
             missing=1
           fi
-          [[ $missing -eq 0 ]] || exit 1
+          if [[ $missing -ne 0 ]]; then
+            # Every declared registry gets an outcome, even with no token.
+            {
+              echo '### Registry access'
+              echo
+              echo '| Position | Outcome | Category |'
+              echo '| --- | --- | --- |'
+              for ((position = 1; position <= ${#requested[@]}; position++)); do
+                echo "| $position | blocked | credential unavailable |"
+              done
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
           {
             echo "roles=${requested[*]}"
