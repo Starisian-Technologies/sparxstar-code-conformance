@@ -6,8 +6,10 @@
 # result and what to do when it fails:
 #   cross-repo/cross-repo-access-and-installation.md, "Verify registry access"
 #
-# registries: list only the registries this repository is authorized to read
-# and depends on: governance, product-specs, contracts. The list is visible in
+# registries: REQUIRED. List only the registries this repository is authorized
+# to read and depends on: governance, product-specs, contracts. The App being
+# able to read a registry does not authorize this repository to. The list ships
+# empty, and an empty list fails before any token is minted. It is visible in
 # this file and in the run log, so in a public repository get the owner's
 # agreement before adding this file.
 #
@@ -47,7 +49,8 @@ jobs:
     uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/verify-registry-access.yml@RELEASE_TAG
     permissions: {}
     with:
-      registries: governance product-specs contracts
+      # REQUIRED: only the registries approved for this repository.
+      registries: ''
       # Private and internal repositories only, and only where the governance
       # role has approved the job summary as the access-controlled record.
       # record_evidence: true

@@ -11,6 +11,9 @@
 # It fails when any declared registry is not verified. A skipped or missing
 # run is not evidence of access.
 #
+# "verified" means access. The commit that was read is recorded only when
+# record_evidence is on; otherwise the run says the revision record is pending.
+#
 # Trusted contexts only: a manual run, or a push, on the default branch. It
 # refuses pull requests, so unreviewed code never runs beside the App key. It
 # checks out no code.
@@ -252,6 +255,7 @@ jobs:
             printf '%s\n' "$status"
           } >> "$GITHUB_STEP_SUMMARY"
 
+          # Access and the record of which commit was read are separate results.
           if [[ "$RECORD_EVIDENCE" == true && ( "$VISIBILITY" == private || "$VISIBILITY" == internal ) ]]; then
             {
               echo '### Access record'
@@ -267,6 +271,10 @@ jobs:
               echo '| --- | --- |'
               printf '%s\n' "$revisions"
             } >> "$GITHUB_STEP_SUMMARY"
+          else
+            pending='Revision record: pending. This run did not keep the commits it read.'
+            echo "$pending"
+            echo "$pending" >> "$GITHUB_STEP_SUMMARY"
           fi
 
           if [[ $blocked -gt 0 ]]; then

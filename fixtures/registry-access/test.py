@@ -126,6 +126,12 @@ class Run(unittest.TestCase):
             self.assertEqual(code, 0, log)
         self.assertEqual(out, "roles=contracts governance\ncontracts=true\ngovernance=true\n")
 
+    def test_a_single_declared_registry_requests_one_token(self):
+        for role in ROLES:
+            code, log, out, _, _ = self.plan(REGISTRIES=role)
+            self.assertEqual(code, 0, log)
+            self.assertEqual(out, f"roles={role}\n{role}=true\n")
+
     def test_plan_refuses_untrusted_events_and_branches(self):
         for event in ("pull_request", "pull_request_target", "schedule", "workflow_run", "issue_comment", ""):
             self.refused("never on a pull request", EVENT=event)
@@ -139,7 +145,8 @@ class Run(unittest.TestCase):
             log = self.refused("not approved", REGISTRIES=f"governance {bad}")
             self.assertNotIn("private-thing", log)
             self.assertNotIn("uid=", log)
-        self.refused("at least one", REGISTRIES="  \n ")
+        for empty in ("", "  \n "):
+            self.refused("at least one", REGISTRIES=empty)
         self.refused("twice", REGISTRIES="contracts contracts")
 
     def test_plan_reports_each_missing_credential(self):
@@ -217,13 +224,19 @@ class Run(unittest.TestCase):
 
     def test_evidence_is_opt_in_and_never_public(self):
         for over in ({}, {"RECORD_EVIDENCE": "true", "VISIBILITY": "public"}):
-            summary = self.verify(**over)[3]
+            code, log, _, summary, _ = self.verify(**over)
+            self.assertEqual(code, 0, log)
             self.assertNotIn("Access record", summary)
+            # Access is verified, but the revision evidence is not.
+            for text in (log, summary):
+                self.assertIn("Revision record: pending", text)
+                self.assertNotIn(REVISION, text)
             self.assertNothingRestricted(summary)
 
     def test_evidence_keeps_revisions_out_of_the_record(self):
         code, log, _, summary, _ = self.verify({"contracts": "no-access"}, RECORD_EVIDENCE="true")
         self.assertEqual(code, 1)
+        self.assertNotIn("Revision record: pending", log + summary)
         record, revisions = summary.split("### Verified revisions")
         self.assertIn("| Source | Target | Integration | Mechanism | Date | Run | Outcome | Category |", record)
         self.assertIn("| blocked | revision not verified |", record)
@@ -298,7 +311,10 @@ class Workflow(unittest.TestCase):
         self.assertEqual(job["secrets"], {
             "COMPOSER_RESOLVER_PRIVATE_KEY": "${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}"})
         self.assertNotIn("record_evidence", job["with"])
-        self.assertLessEqual(set(job["with"]["registries"].split()), set(SLUG))
+
+    def test_template_selects_no_registry_until_the_adopter_does(self):
+        (job,) = load(TEMPLATE)["jobs"].values()
+        self.assertEqual(job["with"]["registries"], "")
 
     def test_documentation_template_installs_no_application_tooling(self):
         doc = load(f"{ROOT}/caller-templates/standards-docs.yml")

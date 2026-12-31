@@ -162,15 +162,25 @@ that every step is automated or authorize the ADR-075 cutover.
 a repository can read the platform registries (ADR-073 Decision 2, ADR-075).
 It uses only the composer-resolver App.
 
-> **Available from the first release that contains it.** It becomes the
-> mandatory fallback only once that release is published (ADR-073 Decision 2).
+> **Not active yet.** It becomes the mandatory fallback (ADR-073 Decision 2)
+> only when all of these are recorded:
+>
+> 1. a release containing it is published;
+> 2. a run has verified a real registry;
+> 3. controlled runs with missing access and a failed token request have shown
+>    that publicly readable output holds only permitted status (ADR-057 §2.1).
+>    If the token action cannot meet that, the governance role decides; masking
+>    alone does not satisfy it.
+>
 > Until then keep the existing approved authentication assignments. A
+> release does not authorize the ADR-075 snapshot cutover. A
 > repository whose own verification workflow already works keeps it; do not
 > replace it for consistency alone.
 
 **Set it up.** Copy `caller-templates/registry-access.yml` to
 `.github/workflows/registry-access.yml`, set the release tag, and list only the
-registries the repository is authorized to read. The list is visible in the
+registries the repository is authorized to read. The template's list is empty,
+and an empty list fails without minting a token. The list is visible in the
 file and in the run log, so in a public repository ask the owner before adding
 it. Merging the file to `main` starts the first run. Run it again by hand after
 a failure is fixed or a registry is added.
@@ -186,7 +196,8 @@ refuses pull requests and any branch other than the default.
 
 | Outcome | Meaning | Next step |
 | --- | --- | --- |
-| `verified` for every registry | Reading works from this repository's Actions | Record the evidence |
+| `verified` for every registry | Reading works from this repository's Actions | Record the access evidence |
+| `Revision record: pending` | The run did not keep the commits it read | Leave revision evidence pending; see below |
 | `blocked (credential unavailable)` | The variable or secret did not reach this run | Check its name, its visibility to this repository and the caller's `secrets:` line |
 | `blocked (token unavailable)` | No token was issued | Escalate; the cause is not established by this result |
 | `blocked (token scope not verified)` | The token's repository list was unreadable or not exactly the one registry | Escalate |
@@ -200,8 +211,14 @@ Any blocked registry fails the run; the others are still reported.
 list, its outcome and its category. In a private or internal repository,
 `record_evidence: true` also writes the record's fields and, separately, the
 verified commits to the job summary. Turn it on only where the governance role
-has approved the job summary as the access-controlled record. It is refused in
-public repositories: record that evidence in the approved location instead.
+has approved the job summary as the access-controlled record; being private or
+internal is not approval. It is refused in public repositories.
+
+Without it, the run proves access but not which commit was read. Leave the
+revision evidence pending and ask the governance role for an approved record.
+Do not look the commit up afterwards: a later lookup is not evidence of the
+earlier read.
+
 The setup actions print their own messages, which the workflow cannot suppress;
 registry names in them are masked. Do not copy those messages anywhere.
 

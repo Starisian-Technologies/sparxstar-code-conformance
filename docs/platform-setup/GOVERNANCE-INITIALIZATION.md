@@ -18,11 +18,12 @@ except where it says otherwise.
    Use the [Infrastructure Contract Specification][sics] where applicable.
 2. **Verify App scope before running integrations.** Follow [cross-repo access
    and installation][access] for permissions and provisioning. Confirm
-   `composer-resolver` can read every approved read target and `contract-sync`
-   can [write to each approved destination][write-access]. Confirm pull request write
-   permission where the workflow opens a PR, and that branch policy admits
-   the supported write. Check repository-specific installation scope and
-   workflow sharing; an organization installation alone is insufficient.
+   `composer-resolver` can read every approved read target. Where a write
+   integration applies, [verify the App installation and requested permissions
+   without writing][write-access], including pull request write permission
+   where needed. Inspect applicable branch rules and workflow sharing; an
+   organization installation alone is insufficient. Leave write execution
+   pending until the first authorized run succeeds at its destination.
    Use only the existing authorized access mechanisms. Install the
    [registry access caller][registry-access] where the repository reads a
    registry, and confirm its first run on the default branch succeeded.
@@ -84,6 +85,9 @@ except where it says otherwise.
    | Blocked | A failed run or missing access, escalated |
    | Not applicable | The reason |
 
+   A registry read has two results: access, and the record of the commit that
+   was read. Keep the second pending until it is in an approved record
+   ([how][registry-access]).
    Do not call an integration operational unless it is verified (ADR-073
    Decision 2). Report authentication, distribution, freshness and conformance
    separately from installation. Keep restricted details in the approved
