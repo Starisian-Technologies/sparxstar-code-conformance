@@ -201,8 +201,8 @@ this workflow adds a new secret declaration after a consumer has pinned an older
 tag, the consumer's pinned tag still contains the old declaration and will not
 forward the new secret.
 
-After any change to secrets, inputs, or job logic, cut a new immutable patch
-tag on the commit containing the change. Never move an existing semver tag (D1). Consumers pinned to an
+After any change to secrets, inputs, or job logic, the change ships in the next
+release that release-please prepares (ADR-053). Never cut a tag by hand or move an existing one. Consumers pinned to an
 immutable tag must update their pin to receive the new declaration. Notify
 consuming repos when a secrets block changes — they cannot pick it up
 automatically on an immutable pin.

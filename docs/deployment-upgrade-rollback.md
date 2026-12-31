@@ -2,9 +2,12 @@
 
 ## Deployment model
 
-This repository deploys by publishing immutable Git tags consumed by other repositories for reusable workflows and tooling.
+This repository publishes immutable releases, prepared by release-please under ADR-053, whose tags other repositories
+consume for reusable workflows and tooling.
 
 ## Upgrade guidance for consumers
+
+For v4, follow ["Upgrading a product repository to v4"](../REUSABLE-WORKFLOWS.md#upgrading-a-product-repository-to-v4). For any release:
 
 1. Move workflow references to the new tag.
 2. Run consumer CI in advisory mode if the release introduces new gates.
@@ -12,8 +15,9 @@ This repository deploys by publishing immutable Git tags consumed by other repos
 
 ## Backward compatibility expectations
 
-- Breaking enforcement changes must be documented in `CHANGELOG.md`.
-- Version bumps should follow semantic versioning.
+- Breaking enforcement changes MUST be marked in the commit with Conventional Commits `!` or a `BREAKING CHANGE` footer;
+  release-please writes `CHANGELOG.md` from them, and nobody edits a release entry by hand (ADR-053).
+- Versions MUST follow semantic versioning (ADR-053).
 
 ## Rollback procedure
 

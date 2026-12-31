@@ -19,8 +19,32 @@
     <!-- PSR-12 baseline (formatting + structure). -->
     <rule ref="PSR12"/>
 
+    <!-- WordPress is authoritative where PSR-12 formatting contradicts it;
+         without these no file could satisfy both. -->
+    <!-- Indentation: WordPress uses tabs, PSR-12 uses 4 spaces. -->
+    <rule ref="Generic.WhiteSpace.DisallowTabIndent">
+        <severity>0</severity>
+    </rule>
+    <!-- WordPress uses snake_case method names, not camelCase. -->
+    <rule ref="PSR1.Methods.CamelCapsMethodName">
+        <severity>0</severity>
+    </rule>
+    <!-- Parentheses: WordPress requires a space inside them, PSR-12 forbids it. -->
+    <rule ref="PSR12.ControlStructures.ControlStructureSpacing.SpacingAfterOpenBrace">
+        <severity>0</severity>
+    </rule>
+    <rule ref="PSR12.ControlStructures.ControlStructureSpacing.SpaceBeforeCloseBrace">
+        <severity>0</severity>
+    </rule>
+    <rule ref="PSR2.Methods.FunctionCallSignature.SpaceAfterOpenBracket">
+        <severity>0</severity>
+    </rule>
+    <rule ref="PSR2.Methods.FunctionCallSignature.SpaceBeforeCloseBracket">
+        <severity>0</severity>
+    </rule>
+
     <!-- PHP-001 — declare(strict_types=1) required at top of every PHP file. -->
-    <rule ref="PSR12.Files.DeclareStrictTypes">
+    <rule ref="Generic.PHP.RequireStrictTypes">
         <severity>5</severity>
         <type>error</type>
     </rule>

@@ -153,20 +153,11 @@ warn-only pending ADR ratification.
 
 ### 5. STD-TOOLCHAIN-001 ADR citations — sections still pending
 
-`docs/STD-TOOLCHAIN-001.md` lists these sections as proposal-only pending ADR:
-
-| Section | Topic | Needed |
-|---|---|---|
-| §3 | Three-Axis Versioning | ADR citation |
-| §4 | Self-Test Fixtures | ADR citation |
-| §5 | Governed-Action Gate | ADR citation |
-| §9 | Profiles | ADR citation |
-| §10 | Bucket Classification | ADR citation |
-
-Only §7 (pnpm, ADR-017) and §8 (Exception Process, ADR-042) are normative
-today. The standard cannot be treated as binding for the uncited sections until
-their ADRs exist. The doc's status header makes this explicit — do not remove
-the warning banner until all sections have citations.
+Resolved by ADR-069 (Accepted): implementing technology-specific Code
+Conformance standards no longer needs an individual ADR. §3, §4, §5, §9 and
+§10 of `docs/STD-TOOLCHAIN-001.md` now cite ADR-019 (Proposed) under ADR-069.
+What remains is verified enforcement: a rule is ENFORCED only once its
+mechanism is implemented and verified.
 
 ---
 

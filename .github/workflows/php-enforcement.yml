@@ -18,6 +18,7 @@
 #   - phpstan.neon (or dist variant) present
 #   - Required devDependencies declared in composer.json
 #   - Lockfile committed
+#   - PHP-VER-001: php-version is not below the supported floor
 #
 # NOT MACHINE-CHECKED (requires conformance test suite — §6):
 #   - phpunit.xml present and tests pass (runtime)
@@ -55,10 +56,10 @@ on:
         type: string
         default: draft
       php-version:
-        description: 'PHP version to run checks against.'
+        description: 'PHP version to run checks against. Default 8.6, the current stable release (docs/php-wordpress-standard.md §1.1).'
         required: false
         type: string
-        default: '8.3'
+        default: '8.6'
       phpstan-level:
         description: 'Minimum PHPStan analysis level (must be >= 5).'
         required: false
@@ -210,8 +211,22 @@ jobs:
             fi
           fi
 
+      - name: PHP-VER-001 — php-version is inside the supported window
+        # Warn-only: a caller's explicit php-version overrides the default, so
+        # without this a repository stays on an old PHP silently.
+        env:
+          INPUT_PHP_VERSION: ${{ inputs['php-version'] }}
+          PHP_FLOOR: '8.5'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$INPUT_PHP_VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] \
+            && [ "$(printf '%s\n%s\n' "$INPUT_PHP_VERSION" "$PHP_FLOOR" | sort -V | head -1)" != "$PHP_FLOOR" ]; then
+            echo "::warning::PHP-VER-001: this repository's checks run on PHP $INPUT_PHP_VERSION, below the supported floor $PHP_FLOOR. Raise php-version in the calling workflow. Steps: REUSABLE-WORKFLOWS.md, 'Upgrading a product repository to v4', in sparxstar-code-conformance."
+          fi
+
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
           php-version: ${{ inputs['php-version'] }}
           tools: composer, phpcs, phpstan
@@ -220,7 +235,7 @@ jobs:
       - name: Mint read token (composer-resolver)
         if: hashFiles('composer.json') != ''
         id: read-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         with:
           client-id: ${{ vars.COMPOSER_RESOLVER_CLIENT_ID }}
           private-key: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}
@@ -300,6 +315,28 @@ jobs:
         if: hashFiles('composer.json') != ''
         shell: bash
         run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      # setup-php installs the newest phpcs and phpstan outside the project. The
+      # newest phpcs is 4.x, which the WordPress standards do not support and
+      # which cannot see the standards in the repository's vendor/. Use the
+      # repository's own locked versions; the global ones are only a fallback.
+      - name: Prefer the repository's own phpcs and phpstan
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tool in phpcs phpstan; do
+            if [ -x "vendor/bin/$tool" ]; then
+              dir="$RUNNER_TEMP/project-tools"
+              mkdir -p "$dir"
+              ln -sf "$PWD/vendor/bin/$tool" "$dir/$tool"
+              echo "::notice::$tool: using the version locked by this repository"
+            else
+              echo "::warning::$tool is not in vendor/bin; using the newest global version, which may not match the repository's standards"
+            fi
+          done
+          if [ -d "$RUNNER_TEMP/project-tools" ]; then
+            echo "$RUNNER_TEMP/project-tools" >> "$GITHUB_PATH"
+          fi
 
       - name: PHP-STRICT-001 — declare(strict_types=1) present in all PHP files
         shell: bash
@@ -394,9 +431,12 @@ jobs:
           set -euo pipefail
           scan_path="src"
           [ -d "$scan_path" ] || scan_path="."
+          # PHPStan has no command-line exclude option, so pass one in a config.
+          config="$RUNNER_TEMP/phpstan-no-config.neon"
+          printf 'parameters:\n\texcludePaths:\n\t\t- "%s/vendor/*"\n' "$PWD" > "$config"
           if ! phpstan analyse "$scan_path" --level="$PHPSTAN_LEVEL" \
                --no-progress \
-               --exclude-path=vendor \
+               --configuration="$config" \
                2>&1; then
             if [ "$MODE_BLOCK" = "true" ]; then
               echo "::error::PHP-STATIC-001: PHPStan violations found"

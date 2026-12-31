@@ -8,9 +8,9 @@ Build WordPress plugins optimized for global deployment — with emphasis on Wes
 
 ## 1) Scope & Targets
 
-* **WordPress**: 6.4+ (graceful admin‑notice fallback on older).
+* **WordPress**: 7.2+ (graceful admin‑notice fallback on older).
 
-* **PHP**: 8.2+ (no fatal composer/runtime requirements; bundle vendors if used).
+* **PHP**: the supported window in [php-wordpress-standard.md §1.1](php-wordpress-standard.md) (no fatal composer/runtime requirements; bundle vendors if used).
 
 * **Browsers**: Android 8+ baseline; degraded support for older/low‑end (e.g., UC Browser).
 
@@ -20,7 +20,7 @@ Build WordPress plugins optimized for global deployment — with emphasis on Wes
 
 ## 2) Architecture & Namespacing
 
-* **Namespace**: `Starisiansrc…` (PSR‑4).
+* **Namespace**: `Starisian\Sparxstar\{Product}\…` (ADR-028), mapped PSR‑4 to `src/`.
 
 * **Structure**:
 
@@ -38,45 +38,45 @@ Build WordPress plugins optimized for global deployment — with emphasis on Wes
 
 ---
 
-## 3) Naming Conventions & Prefixing (STAR/AIWA)
+## 3) Naming Conventions & Prefixing
 
-* **Corporate prefixes**: Use `STAR` (default for shared libraries) or `AIWA` (product‑specific) consistently.
+* **Prefixes**: Use the tiers in ADR-016 §3, as amended by ADR-028. The prefix identifies the platform, not a client;
+  client-specific prefixes appear only at the database tier (`sparx_{client}_`).
 
-* **One‑word plugin name**: Each plugin defines a **single PascalCase word** (e.g., `Recorder`) as its canonical name. In the bootstrap file, expose it via constants and derive the namespace:
+* **One‑word product name**: Each plugin has a **single PascalCase word** as its product name. It is the `{Product}`
+  segment of the namespace, declared once in each file:
 
 ```php
-
-// Canonical identifiers (set once in the main plugin file)
-
-const STAR_PLUGIN_NAME = 'Recorder'; // One word, PascalCase
-
-const STAR_PLUGIN_SLUG = strtolower(STAR_PLUGIN_NAME); // 'recorder'
-
-const STAR_PLUGIN_NS = 'Starisian' . STAR_PLUGIN_NAME; // 'StarisianRecorder'
-
+namespace Starisian\Sparxstar\{Product};
 ```
 
-If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_replace('/[^A-Za-z]/','', basename(__DIR__))`.
+* **Namespace root**: `Starisian\Sparxstar\{Product}\` mapped PSR‑4 to `src/`.
 
-* **Namespace root**: `Starisian` mapped PSR‑4 to `src//`.
-
-* **Classes**: `PascalCase` (e.g., `QueueService`, `OfflineStore`). One class per file, filename mirrors class per PSR‑4 (`src/Recorder/QueueService.php`).
+* **Classes**: `PascalCase` (e.g., `QueueService`, `OfflineStore`). One class per file, filename mirrors class per PSR‑4
+  (`src/QueueService.php`). The class-name prefix is not settled (ADR-028 leaves it open); this standard does not set
+  one.
 
 * **Methods & properties**: `camelCase` (e.g., `resumeFromByte`, `chunkSize`).
 
-* **Constants**: `SCREAMING_SNAKE_CASE`, prefixed when global (e.g., `STAR_RECORDER_MAX_CHUNK_BYTES`).
+* **Constants**: `SCREAMING_SNAKE_CASE`. Prefix for global constants: not set. The governance registry has no rule for
+  this, and the question is raised on this repository's tracking issue. Do not invent a value.
 
-* **Global functions (rare)**: prefix `star_recorder_...()` and mark `@internal`.
+* **Global functions (rare)**: `spx_` prefix (ADR-016, Manifest Protocol); mark `@internal`.
 
-* **Actions/filters**: `star-/` (e.g., `star-recorder/queue/started`).
+* **Actions/filters**: `sparxstar_{product}_{event}` (ADR-016).
 
-* **REST routes**: `/star-/v1/...`.
+* **REST routes**: `{product}/v{N}` (ADR-016).
 
-* **Options/transients/meta keys**: `star__*`.
+* **Options and meta keys**: `sparx_{product}_{name}` (ADR-016).
 
-* **Assets (script/style handles)**: `star--` (e.g., `star-recorder-queue`).
+* **Transients**: not set. The governance registry has no rule for this, and the question is raised on this repository's
+  tracking issue. Do not invent a value.
 
-* **Text domain**: `star-`.
+* **Assets (script/style handles)**: not set. The governance registry has no rule for this, and the question is raised
+  on this repository's tracking issue. Do not invent a value. (ADR-016's `spx-` prefix covers CSS class selectors only.)
+
+* **Text domain**: not set. The governance registry has no rule for this, and the question is raised on this
+  repository's tracking issue. Do not invent a value.
 
 ---
 
@@ -222,7 +222,8 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 
 * NPM builds produce dual outputs: `legacy` (transpiled) and `modern` (module).
 
-* Linting/tooling: PHPCS (WordPress + PSR‑12 rulesets), PHPStan (lvl ≥ 6), ESLint, Stylelint, Markdownlint.
+* Linting/tooling: the `wp-plugin` lane profile in [STD-TOOLCHAIN-001](STD-TOOLCHAIN-001.md) §9.1 (ADR-019, Proposed);
+  PHPStan level per [php-wordpress-standard.md §10.1](php-wordpress-standard.md); Markdownlint.
 
 * No network‑fetched code at runtime.
 
@@ -337,7 +338,6 @@ If not explicitly set, derive `STAR_PLUGIN_NAME` from the directory name: `preg_
 plugin-slug/
 ├─ plugin-slug.php # Bootstrap, guards, constants
 ├─ src/
-│ └─ /
 │ ├─ Core/PluginCore.php # Service wiring, lifecycle
 │ ├─ Admin/...
 │ ├─ Frontend/...
@@ -362,9 +362,9 @@ plugin-slug/
 
 ## 24) Reusable Packages (Composer Add‑ins)
 
-* **Goal**: Migrate generic helpers into versioned Composer packages for reuse across STAR/AIWA plugins.
+* **Goal**: Migrate generic helpers into versioned Composer packages for reuse across platform plugins.
 
-* **Naming**: `starisian/` (e.g., `starisian/wp-offline-queue`, `starisian/wp-idempotency`). Namespace `StarisianPkgName`.
+* **Naming**: `starisian/sparxstar-{name}` (ADR-016). Namespace `Starisian\Sparxstar\{Product}\…` (ADR-028).
 
 * **Policy**: No hard runtime Composer requirement—either **bundle vendor/** in the plugin release or feature‑detect and degrade gracefully if the package is absent.
 

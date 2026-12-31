@@ -18,6 +18,13 @@ This document maps every enforceable rule in the Starisian Technologies standard
 | dev | Applies in development mode |
 | prod | Applies in production mode |
 
+The stage columns show the intended behavior once a check exists. A rule is ENFORCED only where its mechanism is
+implemented and verified (ADR-069); [`CI-Enforcement-Matrix.md`](../CI-Enforcement-Matrix.md) holds the verified status.
+Several tools named below are not shipped by this repository: git-secrets, truffleHog, license-checker, `composer
+audit`, a license-header sniff, and the custom PHPStan and ESLint rules. Platform Security Standard §5.8 requires the
+vulnerability scan to block merging in every mode; `node-enforcement.yml` still only warns in draft mode, which is a
+gap in the workflow, not a relaxed rule.
+
 ---
 
 ## Related Standards
@@ -93,9 +100,9 @@ This document maps every enforceable rule in the Starisian Technologies standard
 | Async route handler without error boundary | ESLint (custom rule) | Lint | (W) | (B) | (B) |
 | `console.log` in production code | ESLint `no-console` | Lint | (W) | (B) | (B) |
 | **WP-001** WordPress Plugin Check fails (performance, accessibility, security) | SPECIFIED — the shared `wp-plugin-check.yml` was retired 2026-11-25 (owner ruling: no callers) | CI | (W) | (B) | (B) |
-| Package manager other than `pnpm` invoked (ADR-017) | `.github/workflows/pnpm-enforcement.yml` | CI | (W) | (B) | (B) |
-| `package-lock.json` or `yarn.lock` present (ADR-017) | `.github/workflows/pnpm-enforcement.yml` | CI | (W) | (B) | (B) |
-| `package.json` missing `packageManager: pnpm@...` (ADR-017) | `.github/workflows/pnpm-enforcement.yml` | CI | (W) | (B) | (B) |
+| Package manager other than `pnpm` invoked | `.github/workflows/pnpm-enforcement.yml` | CI | (W) | (B) | (B) |
+| `package-lock.json` or `yarn.lock` present | `.github/workflows/pnpm-enforcement.yml` | CI | (W) | (B) | (B) |
+| `package.json` missing `packageManager: pnpm@...` | `.github/workflows/pnpm-enforcement.yml` | CI | (W) | (B) | (B) |
 
 ---
 
@@ -189,8 +196,8 @@ This document maps every enforceable rule in the Starisian Technologies standard
 | Hardcoded credentials or API keys in source | git-secrets / truffleHog | Pre-commit + CI | (B) | (B) | (B) |
 | Undocumented public APIs (missing DocBlocks) | PHPCS / ESLint JSDoc | Lint | (W) | (B) | (B) |
 | Commented-out code in production | PHPCS / ESLint | Lint | (W) | (B) | (B) |
-| Missing license header in PHP files | PHPCS (custom sniff) | Lint | (W) | (B) | (B) |
-| Packages with known high/critical CVEs | pnpm audit / composer audit | CI | (W) | (B) | (B) |
+| Missing proprietary license header ([ENGINEERING-STANDARDS.md §16](../ENGINEERING-STANDARDS.md)) | Not shipped — SPECIFIED | — | — | — | — |
+| Open critical or high vulnerability findings (Platform Security Standard §5.8) | `pnpm audit` in `node-enforcement.yml` (NODE-AUDIT-001); `composer audit` not shipped | CI | (W) | (B) | (B) |
 | Dependency license violation | license-checker | CI | (W) | (B) | (B) |
 
 ---
@@ -253,10 +260,12 @@ All repositories governed by Starisian Technologies standards run CI in the foll
 
 **Rules:**
 
-- (M) All stages must pass for merge to be permitted
-- (M) Exceptions require documented reason, linked issue, and defined resolution path
+- (M) A pull request merges only when CI is green and it has zero unresolved review threads (ADR-037). Dependency
+  updates also pass applicable verification before merging (ADR-070)
+- (M) Exceptions carry the fields required by Definition of Completeness §43 and are approved as ADR-069 requires
 - (X) Auto-fix in CI — fix must be committed by the author
-- (X) Manual releases — all releases via automated pipeline on tag `v*`
+- (X) Manual releases — release-please prepares every release, and merging its release pull request creates the tag;
+  nobody tags by hand (ADR-053)
 
 ---
 

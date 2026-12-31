@@ -12,10 +12,10 @@ All rules in the [Standards Handbook](standards-handbook.md) apply in full. This
 
 ## Stack
 
-- PHP 8.2+ (latest stable with active support — not security-only, not end-of-life)
-- WordPress 6.8+ (latest stable)
-- WordPress VIP standards — override PSR when conflicting
-- PSR-1, PSR-4, PSR-12 everywhere else
+- PHP: see §1.1 for the supported window
+- WordPress 7.2+ (latest stable; the first release that supports PHP 8.6)
+- PSR-1, PSR-4, PSR-12 as the primary PHP standards; the WordPress VIP coding standard takes precedence only where a PSR
+  requirement would break WordPress compatibility, and only as narrowly as necessary (ADR-069)
 - MariaDB (latest stable) via `$wpdb` or abstracted query layer
 - Redis (object cache)
 - OPcache (bytecode cache)
@@ -42,6 +42,25 @@ This document does not pin to specific version numbers. Version pins create main
 
 *A plugin can support WordPress 6.x while being written in modern PHP with strict types. These are separable concerns.*
 
+## 1.1 PHP test window (ADR-041, ADR-069, ADR-071)
+
+This table is the only prose home for the PHP numbers. Other documents link here.
+
+| Role | PHP | Upstream support | In CI |
+| :---- | :---- | :---- | :---- |
+| Current stable: what production runs and what checks run on by default | 8.6 | Active until 2028-12-31, security fixes until 2030-12-31 | REQUIRED |
+| One back: the floor, `require.php` in `composer.json` | 8.5 | Active until 2027-12-31, security fixes until 2029-12-31 | REQUIRED |
+| Next: early warning only | 8.7 (in development) | Not released | Reported, never blocking |
+
+- Releases older than one back MUST NOT be tested or declared as supported.
+- When a new PHP release is stable, all three rows move up by one. Check the dates against
+  [php.net supported versions](https://www.php.net/supported-versions.php), not this table.
+- The same change updates `composer.json`, the `php-enforcement.yml` default and floor warning, the
+  `fixture-self-test.yml` matrix, `config/phpcs/`, `phpcs.xml.dist`, `config/rector/`, the fixtures and
+  `caller-templates/standards-php-wordpress.yml`.
+- This repository's self-test runs the shared PHPCS, PHPStan and Rector configs on all three. A product
+  repository runs the shared checks once, on current stable.
+
 ---
 
 # 2. Strict Typing — Mandatory
@@ -67,7 +86,7 @@ function process($path, $duration) { ... }  // no types
 
 ## 3.1 PHP Namespaces
 
-- (M) `Starisian\{Product}\{Component}` — replace `{Product}` with the product-specific namespace defined in that product's standards
+- (M) `Starisian\Sparxstar\{Product}\…` for new and materially touched code (ADR-028)
 - (X) Abbreviations or deviations from this pattern
 
 ## 3.2 WordPress Global Scope
@@ -84,7 +103,15 @@ This applies to:
 - options
 - database tables
 
-Each product defines its own prefix in that product's standards (e.g. `myproduct_action`, `myproduct_post_type`). Every global identifier MUST carry the product prefix; unprefixed identifiers are forbidden regardless of name choice.
+Every global identifier MUST carry its ADR-016 tier prefix (ADR-016 §3, as amended by ADR-028); unprefixed identifiers
+are forbidden regardless of name choice:
+
+- functions: `spx_` (ADR-016, Manifest Protocol)
+- hooks: `sparxstar_{product}_{event}`
+- database tables: `{$wpdb->prefix}sparx_{product}_{name}`
+- custom post types, taxonomies, meta keys and options: `sparx_{product}_{name}`
+
+The PHP class-name prefix is not settled (ADR-028 leaves it open).
 
 | **FAIL** | unprefixed global function, hook, CPT, taxonomy, meta key, option, or DB table |
 | :---- | :---- |
@@ -257,7 +284,8 @@ if (!has_consent($user_id, 'recording')) {
 
 ## 10.2 PHPCS
 
-- (M) PHPCS with WordPress VIP ruleset + PSR-12
+- (M) PHPCS with the rulesets required by the `wp-plugin` lane profile in [STD-TOOLCHAIN-001](STD-TOOLCHAIN-001.md) §9.1
+  (ADR-019, Proposed)
 - (X) Auto-fix in CI — report mode only
 - (M) Lint failures block merge
 
@@ -315,8 +343,8 @@ WordPress Multisite is assumed from line one. It is never retrofitted.
 
 ```php
 // Required — handle per-site and network-wide distinctly
-$site_setting  = get_option('spx_site_mode');
-$network_value = get_site_option('spx_network_license');
+$site_setting  = get_option('sparx_{product}_site_mode');
+$network_value = get_site_option('sparx_{product}_network_license');
 
 // Required — activation covers all sites
 register_activation_hook(__FILE__, 'spx_activate');
@@ -366,7 +394,7 @@ These are organization-wide primitives, not optional plugins.
 
 # 13. Geo and Privacy
 
-- (M) GeoIP2 for geolocation
+- (M) Geolocation provider from the platform's approved list (Platform Security Standard §5.2)
 - (M) IP anonymization — last octet zeroed before logging or storage
 - (X) Trusting user-supplied location blindly
 
@@ -388,7 +416,7 @@ These are organization-wide primitives, not optional plugins.
 
 ### Automated Release Pipeline
 
-On tag (`v*`):
+For a release prepared by release-please under ADR-053 (nobody tags by hand):
 
 1. Validate version consistency
 2. Run PHPCS lint
@@ -407,13 +435,7 @@ On tag (`v*`):
 
 # 16. Commercialization
 
-- (M) No hardcoded credentials or environment values
-- (M) No undocumented public APIs — DocBlocks required on all public interfaces
-- (M) Capability-based access control for all features
-- (M) License headers in all PHP files
-- (M) Dependency license audit before adding any new package
-- (X) Commented-out code in production
-- (X) Untracked TODOs in production code
+Commercialization rules, including license headers, are in [ENGINEERING-STANDARDS.md §16](../ENGINEERING-STANDARDS.md).
 
 ---
 

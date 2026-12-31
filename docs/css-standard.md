@@ -61,7 +61,8 @@ The following CSS properties are prohibited in production stylesheets on perform
 
 ## 3.1 Methodology
 
-- (M) BEM (Block Element Modifier) naming convention for component-scoped styles
+- (M) Class selectors use `spx-{component}-{element}` (ADR-016 §3). The registry sets no modifier form; that question is
+  raised on this repository's tracking issue.
 - (M) CSS custom properties (variables) for all design tokens — colors, spacing, typography scales
 - (X) Inline styles in HTML except for truly dynamic computed values that cannot be expressed as classes
 - (X) `!important` except in utility classes where specificity override is the explicit intent
@@ -73,10 +74,9 @@ The following CSS properties are prohibited in production stylesheets on perform
 - (X) Deeply nested selectors (> 3 levels) — flat selector architecture preferred
 
 ```css
-/* Required — flat, BEM-style */
+/* Required — flat, ADR-016 prefix */
 .spx-card { ... }
-.spx-card__title { ... }
-.spx-card--featured { ... }
+.spx-card-title { ... }
 
 /* Forbidden — high specificity, tightly coupled */
 #app .content .card .title span { ... }
@@ -147,7 +147,7 @@ All visual values (colors, spacing, radii, type scale) must be expressed as CSS 
 - (M) Base font size uses `rem` — never `px` for text (respects user browser settings)
 - (M) Line height expressed as unitless ratio
 - (M) Minimum body font size: 1rem (16px at browser default)
-- (M) Minimum contrast ratio: 4.5:1 for normal text, 3:1 for large text (WCAG AA)
+- (M) Minimum contrast ratio: 4.5:1 for normal text, 3:1 for large text (WCAG 2.2 Level AA; ADR-064)
 - (X) `px` units for font sizes
 - (X) Fixed `line-height` in pixels
 

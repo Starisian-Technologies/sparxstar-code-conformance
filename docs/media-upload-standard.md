@@ -44,6 +44,8 @@ interviews) are produced by capturing multiple governed segments through a separ
 chunked upload — the cap prevents accidental runaway recording, not intentional cultural storytelling. See async
 processing rules in the [Standards Handbook](standards-handbook.md).
 
+Under the standard intake profile (§1; other profiles carry their own constraints under ADR-035):
+
 | **FAIL** | `sampleRate > 16000` |
 | :---- | :---- |
 | **FAIL** | `channels > 1` |
@@ -139,7 +141,8 @@ Audio chunks for TUS upload MUST be aligned to encoded-packet boundaries. Splitt
 
 # 3. JavaScript Capture Constraints
 
-The following `getUserMedia` constraints are required in all capture implementations. They are not hints — they are enforced maximums.
+The following `getUserMedia` constraints are required for the standard intake profile (§1). They are not hints — they
+are enforced maximums for that profile. Other approved capture profiles set their own constraints (ADR-035).
 
 ```js
 const constraints = {
@@ -182,7 +185,7 @@ TUS (tus.io) is the required protocol for all file uploads. No full-file upload 
 | Parameter | Limit |
 | :---- | :---- |
 | Max chunk size | 512 KB |
-| Max total upload | 5 MB (hard cap enforced at PHP/server layer) |
+| Max total upload | 5 MB for the standard intake profile (hard cap enforced at PHP/server layer); other profiles set their own (ADR-035) |
 | Retry attempts | 3 minimum with exponential backoff |
 | Checksum verification | Required per chunk (SHA-256) |
 | UUID assignment | Required per upload — server-generated |
@@ -231,8 +234,7 @@ catch Exception as e:
 # 6. Storage
 
 - (M) Abstracted storage layer — application code must not reference a provider-specific SDK directly
-- (P) Cloudflare R2 as primary object storage
-- (P) S3-compatible endpoint as fallback
+- (M) Object storage from the platform's approved list (Platform Security Standard §5.2)
 - (X) Hardcoded storage URLs in application code
 - (X) User-controlled processing parameters — never trust client-supplied FFmpeg/ImageMagick arguments
 

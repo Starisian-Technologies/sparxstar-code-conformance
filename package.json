@@ -4,19 +4,12 @@
   "description": "Workspace root for organization-wide JS/TS coding-standards packages. Not publishable.",
   "private": true,
   "license": "proprietary",
-  "packageManager": "pnpm@9.15.4",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "lint": "pnpm -r --if-present run lint",
     "test": "pnpm -r --if-present run test"
-  },
-  "pnpm": {
-    "overrides": {
-      "js-yaml@>=4.0.0 <4.3.2": "^4.3.2",
-      "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0",
-      "semver@>=6.0.0 <6.3.2": "6.3.2"
-    }
   }
 }

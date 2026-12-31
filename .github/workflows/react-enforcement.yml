@@ -14,7 +14,7 @@
 #
 # VERIFIED VIA PRESENCE VALIDATION (warn-only pending §4 fixtures):
 #   - package.json and pnpm-lock.yaml present
-#   - eslint.config.mjs present (ESLint 9 flat config required)
+#   - eslint.config.mjs present (ESLint flat config required)
 #   - tsconfig.json present
 #   - .stylelintrc.json (or variant) present
 #   - typescript-eslint declared in devDependencies
@@ -179,7 +179,7 @@ jobs:
           fail() { echo "::warning::PRESENCE: $1"; }
           [ -f "package.json" ] || { echo "::error::PRESENCE: package.json missing — fail-closed"; exit 1; }
           [ -f "pnpm-lock.yaml" ] || fail "pnpm-lock.yaml missing — lockfile must be committed"
-          [ -f "eslint.config.mjs" ] || fail "eslint.config.mjs missing — ESLint 9 flat config required"
+          [ -f "eslint.config.mjs" ] || fail "eslint.config.mjs missing — ESLint flat config required"
           [ -f "tsconfig.json" ]  || fail "tsconfig.json missing"
 
           if [ ! -f ".stylelintrc.json" ] && [ ! -f "stylelint.config.js" ] && [ ! -f ".stylelintrc.js" ]; then
@@ -204,13 +204,16 @@ jobs:
         run: |
           # Node 25+ no longer bundles corepack; install a pinned copy when absent.
           if ! command -v corepack >/dev/null 2>&1; then
-            npm install -g corepack@0.36.0
+            npm install -g corepack@0.37.0
           fi
           corepack enable
 
       - name: Use a cacheable pnpm store
         shell: bash
-        run: echo "npm_config_store_dir=$RUNNER_TEMP/pnpm-store" >> "$GITHUB_ENV"
+        run: |
+          # pnpm 11 and later read only pnpm_config_*; older pnpm reads npm_config_*.
+          echo "npm_config_store_dir=$RUNNER_TEMP/pnpm-store" >> "$GITHUB_ENV"
+          echo "pnpm_config_store_dir=$RUNNER_TEMP/pnpm-store" >> "$GITHUB_ENV"
 
       - name: Cache the pnpm store
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

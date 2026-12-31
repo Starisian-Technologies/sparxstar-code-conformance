@@ -27,9 +27,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: '8.3'
+          php-version: '8.6'
           coverage: none
 
       - name: Parse every *.xml file
@@ -204,9 +204,9 @@ jobs:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: '8.3'
+          php-version: '8.6'
           coverage: none
 
       - name: PHP-006 PASS — no isset() in pass fixture
@@ -687,17 +687,31 @@ jobs:
   # is how the phpstan-wordpress.neon fatal (B1) and the autofix/strict tab-vs-
   # space disagreement (M1) both shipped undetected.
   config-fixtures:
-    name: Config (PHPCS/PHPStan) fixture self-test
+    name: Config (PHPCS/PHPStan/Rector) fixture self-test (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    # Test window (docs/php-wordpress-standard.md §1.1): one release back,
+    # current stable, and the next release. The next release is a nightly
+    # build, so its failures are reported but never block.
+    continue-on-error: ${{ matrix.upcoming }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.5'
+            upcoming: false
+          - php: '8.6'
+            upcoming: false
+          - php: '8.7'
+            upcoming: true
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           coverage: none
           tools: composer
 
@@ -711,13 +725,30 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ runner.os }}-php8.3-${{ hashFiles('composer.json') }}
-          restore-keys: composer-${{ runner.os }}-php8.3-
+          key: composer-${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-php${{ matrix.php }}-
 
       - name: Install dependencies
-        run: composer install --no-interaction --no-progress
+        env:
+          # Packages may not declare support for an unreleased PHP yet.
+          UPCOMING_FLAG: ${{ matrix.upcoming && '--ignore-platform-req=php+' || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -v
+          composer install --no-interaction --no-progress ${UPCOMING_FLAG:+"$UPCOMING_FLAG"}
 
-      - name: phpstan-wordpress.neon loads without a PHP fatal (regression guard for B1)
+      # The shared config names its stubs by the path a consumer has them at.
+      # Without this link PHPStan stops at "stub file does not exist" and
+      # analyses nothing, which the old fatal-error grep reported as a pass.
+      - name: Expose this package at its consumer path
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p vendor/starisian-technologies
+          ln -sfn ../.. vendor/starisian-technologies/coding-standards
+
+      - name: phpstan-wordpress.neon analyses the pass fixture clean (regression guard for B1)
         shell: bash
         run: |
           set -euo pipefail
@@ -730,16 +761,31 @@ jobs:
               paths:
                   - .
           NEON
-          set +e
-          vendor/bin/phpstan analyse --configuration="$work/phpstan.neon" --no-progress \
-            --error-format=raw > "$work/out.txt" 2>&1
-          set -e
-          cat "$work/out.txt"
-          if grep -qi 'PHP Fatal error\|Uncaught' "$work/out.txt"; then
-            echo "SELF-TEST FAIL: phpstan-wordpress.neon caused a PHP fatal error on load"
+          if ! vendor/bin/phpstan analyse --configuration="$work/phpstan.neon" --no-progress \
+            --memory-limit=1G --error-format=raw; then
+            echo "SELF-TEST FAIL: phpstan-wordpress.neon did not load, or flagged the pass fixture"
             exit 1
           fi
-          echo "OK: phpstan-wordpress.neon loads and analyses without a fatal error"
+          echo "OK: phpstan-wordpress.neon loads and the pass fixture is clean"
+
+      - name: Rector configs load and run
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          cp fixtures/audit-scripts/fail/BadPlugin.php "$work/BadPlugin.php"
+          for config in safe aggressive; do
+            # --dry-run exits 0 (no changes) or 2 (changes proposed). Anything
+            # else means the config itself is broken.
+            code=0
+            vendor/bin/rector process "$work" --config="config/rector/rector-$config.php" \
+              --dry-run --no-progress-bar || code=$?
+            if [ "$code" -ne 0 ] && [ "$code" -ne 2 ]; then
+              echo "SELF-TEST FAIL: rector-$config.php failed (exit $code)"
+              exit 1
+            fi
+            echo "OK: rector-$config.php runs (exit $code)"
+          done
 
       - name: PHPCS autofix -> strict round trip converges (regression guard for M1)
         shell: bash
@@ -753,12 +799,47 @@ jobs:
           # on tabs vs spaces, the exact defect fixed here. Content violations the fixture
           # deliberately contains (PHP-001/002/003/004 etc.) are expected and not checked.
           set +e
-          vendor/bin/phpcs --standard=config/phpcs/starisian-strict.xml --report=full \
+          vendor/bin/phpcs --standard=config/phpcs/starisian-strict.xml --report=full --no-colors \
             --runtime-set text_domain fixture-plugin "$work/BadPlugin.php" > "$work/phpcs-out.txt" 2>&1
           set -e
           cat "$work/phpcs-out.txt"
-          if grep -qi 'tab\|indent' "$work/phpcs-out.txt"; then
+          # A ruleset that names a missing sniff stops before checking anything.
+          if grep -q '^ERROR' "$work/phpcs-out.txt" || ! grep -q '^FOUND' "$work/phpcs-out.txt"; then
+            echo "SELF-TEST FAIL: starisian-strict.xml did not run"
+            exit 1
+          fi
+          if grep -qE 'WhiteSpace\.(DisallowSpaceIndent|DisallowTabIndent|ScopeIndent|PrecisionAlignment)' "$work/phpcs-out.txt"; then
             echo "SELF-TEST FAIL: starisian-strict.xml flags indentation after starisian-autofix.xml ran"
             exit 1
           fi
           echo "OK: autofix output has no indentation disagreement with strict"
+
+      - name: Shipped PHPCS rulesets load, pass clean code and flag bad code
+        shell: bash
+        run: |
+          set -euo pipefail
+          for standard in ruleset.xml config/phpcs/starisian-strict.xml; do
+            # Exit 0 only: a missing sniff, or two rules that contradict each
+            # other, fails here.
+            vendor/bin/phpcs --no-colors --standard="$standard" \
+              --runtime-set prefixes starisian fixtures/phpcs/pass/class-clean.php
+            out=$(vendor/bin/phpcs --no-colors --standard="$standard" \
+              --runtime-set prefixes starisian fixtures/audit-scripts/fail/BadPlugin.php 2>&1) || true
+            if ! grep -q 'Generic.PHP.RequireStrictTypes.MissingDeclaration' <<<"$out"; then
+              echo "$out"
+              echo "SELF-TEST FAIL: $standard did not flag a missing strict_types declaration"
+              exit 1
+            fi
+          done
+          # The autofixer must leave conformant code alone.
+          work=$(mktemp -d)
+          cp fixtures/phpcs/pass/class-clean.php "$work/"
+          # phpcs, not phpcbf's exit code: any finding here is a disagreement.
+          vendor/bin/phpcs --no-colors --standard=config/phpcs/starisian-autofix.xml "$work/class-clean.php"
+          vendor/bin/phpcbf --standard=config/phpcs/starisian-autofix.xml "$work/class-clean.php"
+          diff fixtures/phpcs/pass/class-clean.php "$work/class-clean.php"
+          # Space-indented code must come out identical: tabs, as strict requires.
+          sed -E ':a;s/^(\t*)\t/\1    /;ta' fixtures/phpcs/pass/class-clean.php > "$work/class-clean.php"
+          vendor/bin/phpcbf --standard=config/phpcs/starisian-autofix.xml "$work/class-clean.php" || true
+          diff fixtures/phpcs/pass/class-clean.php "$work/class-clean.php"
+          echo "OK: both rulesets run and agree with the autofixer"

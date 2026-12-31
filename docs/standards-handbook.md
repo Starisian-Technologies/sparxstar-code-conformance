@@ -20,11 +20,19 @@ Stack roles: CMS/framework runtime, server language runtime, JavaScript, GraphQL
 
 ## The Authority Layer
 
-The authority layer is not a helper library. It is not an optional service. It is a required dependency — a control plane that every governed repository must integrate. No repo may independently determine authority, context, or applicable rules. All such resolution is delegated to the authority layer. If the authority layer is unavailable: fail closed. No fallback. No guessing.
+The authority layer is not a helper library. It is not an optional service. It is a required dependency — a control
+plane that every governed repository must integrate, except where ADR-047 excludes it. No repo may independently
+determine authority, context, or applicable rules. All such resolution is delegated to the authority layer. If the
+authority layer is unavailable: fail closed. No fallback. No guessing.
 
 ## Architecture Decisions Cross-Reference
 
-This handbook encodes the HOW. The WHY / WHAT — architecture decisions (ADR-NNN), invariants (INV-NNN), open questions (OQ-NNN), cross-repo specs, and per-product role/boundary statements — lives in each product's own decision registry. Standards text in this repo cites those numbers; it must not restate or paraphrase decision/invariant text. Rules in this handbook that intersect product-level law (identity authority, capture, governance outcomes, custody, projection) defer to the corresponding ADR/INV by number. If the registry is inaccessible, do not fabricate numbers — request access.
+This handbook encodes the HOW. The WHY / WHAT — architecture decisions (ADR-NNN), invariants (INV-NNN), open questions
+(OQ-NNN), and review rules — lives in the architecture governance registry (ADR-062, as amended by ADR-065). Product
+specifications live in the product specification registry, and cross-repo contracts in the contracts registry. Standards
+text in this repo cites those numbers; it must not restate or paraphrase decision/invariant text. Rules in this handbook
+that intersect product-level law (identity authority, capture, governance outcomes, custody, projection) defer to the
+corresponding ADR/INV by number. If the registry is inaccessible, do not fabricate numbers — request access.
 
 ---
 
@@ -97,7 +105,10 @@ This section is intentionally reserved to preserve numbering stability for cross
 
 ## 0.7 Infrastructure Provider Selection
 
-**Principle:** This document does not prescribe infrastructure providers as normative dependencies. Provider selection is an operational decision that changes as the business grows and better options emerge. The standard governs how code is written, not where it runs. Any provider names used elsewhere in this document are illustrative examples of deployment patterns, not required vendor choices.
+**Principle:** This document does not prescribe infrastructure providers. Providers, vendors and security-relevant
+libraries come only from the platform's approved list, set by the owner (Platform Security Standard §5.2); no repository
+chooses its own. The standard governs how code is written, not where it runs. Any provider names used elsewhere in this
+document are illustrative examples of deployment patterns, not required vendor choices.
 
 | Criterion | Standard |
 | :---- | :---- |

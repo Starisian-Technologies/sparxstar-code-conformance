@@ -3,13 +3,13 @@
 **Version:** 0.1  
 **Status:** SPECIFIED  
 **Scope:** All Python services — primarily services processing audio pipelines and governed async jobs  
-**Python version:** 3.12+ (floor; upgrade as new versions enter active support)
+**Python version:** a current, stable, supported release under the approved runtime baseline (ADR-069, ADR-071). The
+floor is the project's declared `requires-python`; a floor stated in prose carries its upstream end-of-support date
+(ADR-041). Never run past upstream end-of-life.
 
-> **Open question (OQ-006 — pending formal ADR):** This standard introduces normative requirements
-> (package manager, toolchain, enforcement rules) that do not yet have a formal ADR or INV source.
-> All rules in this document are SPECIFIED-pending-ADR. A formal decision record MUST be filed,
-> citing this standard by version, before any rule here is promoted to ENFORCED in the enforcement matrix.
-> See QUESTIONS.md (OQ-006) for the tracked open question.
+> **Authority:** ADR-069 governs technology-specific Code Conformance standards, including Python;
+> implementing them needs no individual ADR. A rule here is ENFORCED only once its enforcement
+> mechanism has been implemented and verified (ADR-069). Until then it is SPECIFIED.
 
 ---
 
@@ -76,8 +76,8 @@ Every governed action (audio processing, data mutation, consent state change) MU
 
 ## 2. Python-Specific Requirements
 
-> All section 2 requirements are SPECIFIED-pending-ADR (see OQ-006 header above). Language is
-> normative guidance; rules are promoted to ENFORCED when an ADR is filed and CI tooling is delivered.
+> All section 2 requirements are SPECIFIED (see the authority note above). They are promoted to
+> ENFORCED when CI tooling is delivered and verified.
 
 ### 2.1 Type Annotations
 
@@ -95,9 +95,8 @@ def process_audio(path: Path, config: AudioConfig) -> ProcessingResult:
 
 ### 2.2 Dependency Management
 
-- `uv` is the recommended package manager for Python services (pending a formal ADR; treat as guidance until the
-  decision record is filed). Other package managers are permitted until the ADR is resolved.
-- Lock files (`uv.lock` or equivalent) should be committed.
+- `uv` is the package manager for Python dependencies unless an alternative is approved (ADR-069).
+- The `uv.lock` lock file MUST be committed and kept current; CI installs respect it (ADR-069).
 - No unpinned dependencies in production.
 
 ### 2.3 Structured Logging
@@ -134,7 +133,8 @@ All file and resource handles should use context managers (`with` blocks).
 - FFmpeg calls should be sandboxed (no shell=True; use `subprocess` with explicit arg lists).
 - All FFmpeg invocations should have an explicit timeout.
 - Temp files from audio processing should be cleaned up in a `finally` block.
-- Max audio file size before processing: 5 MB (consistent with global upload cap).
+- Max audio file size before processing: the cap set by the selected capture profile (ADR-035); 5 MB for the standard
+  intake profile.
 
 ```python
 # FAIL
@@ -179,7 +179,7 @@ subprocess.run(
 | No silent failure | SPECIFIED |
 | Bounded execution | SPECIFIED |
 | Structured logging | SPECIFIED |
-| uv package manager (recommended, pending ADR) | GUIDANCE |
+| uv package manager and committed lock file (ADR-069) | SPECIFIED |
 | FFmpeg sandboxing | SPECIFIED |
 | pytest coverage | SPECIFIED |
 

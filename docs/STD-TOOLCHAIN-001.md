@@ -1,18 +1,19 @@
 # Platform Standard — Toolchain & Quality Enforcement
 
-> **STATUS: DRAFT — PROPOSAL ONLY**
-> Per AGENTS.md: "No ADR = no standard." Normative authority exists only for sections with explicit ADR citations below.
-> Uncited sections are implementation proposals pending ADR ratification; they MUST NOT be treated as binding requirements.
+> **Authority:** ADR-069 (Accepted) governs technology-specific Code Conformance standards and
+> toolchains; implementing them needs no individual ADR. This standard implements the toolchain
+> proposal in ADR-019, which is still **Proposed**. A rule is ENFORCED only once its mechanism is
+> implemented and verified (ADR-069); see `CI-Enforcement-Matrix.md` for status.
 >
-> | Cited | Section | Authority |
+> | Source | Section | Authority |
 > |-------|---------|-----------|
-> | ✅ ADR-017 | §7 Package Manager (pnpm) | Normative |
-> | ✅ ADR-042 | §8 Exception Process | Normative |
-> | ⏳ pending | §3 Three-Axis Versioning | Proposal |
-> | ⏳ pending | §4 Self-Test Fixtures | Proposal |
-> | ⏳ pending | §5 Governed-Action Gate | Proposal |
-> | ⏳ pending | §9 Profiles | Proposal |
-> | ⏳ pending | §10 Bucket Classification | Proposal |
+> | ⚠️ ADR-069 names npm unless an alternative is approved | §7 Package Manager (pnpm) | Enforced by `pnpm-enforcement.yml`; approval for pnpm is an open question on this repository's tracking issue. The gate predates that question and keeps running unchanged until it is resolved |
+> | ADR-069 (exceptions), Definition of Completeness §43, ADR-019 decision 10 (Proposed) | §8 Exception Process | Normative |
+> | ADR-019 (Proposed), under ADR-069 | §3 Three-Axis Versioning | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §4 Self-Test Fixtures | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §5 Governed-Action Gate | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §9 Profiles | Normative under ADR-069 |
+> | ADR-019 (Proposed), under ADR-069 | §10 Bucket Classification | Normative under ADR-069 |
 
 Standard ID: STD-TOOLCHAIN-001
 Version: 1.3
@@ -92,7 +93,9 @@ A self-test CI job runs against the fixtures in this repo to validate that pass 
 
 ## 7. Package Manager
 
-All JS/TS repositories use **pnpm** exclusively (ADR-017). `pnpm-enforcement.yml` validates lockfile presence and blocks npm/yarn usage.
+All JS/TS repositories use **pnpm** exclusively. ADR-069 names npm unless an alternative is approved; approval for pnpm
+is pending (see the authority table above). `pnpm-enforcement.yml` validates lockfile presence and blocks npm/yarn
+usage.
 
 ---
 
@@ -106,11 +109,17 @@ exceptions:
     rule: JS-TEST-001
     reason: "Migrating from Jest to Vitest — 30-day window"
     owner: "@team-handle"
-    expires: "2026-07-21"
-    approval: "ADR-042"
+    expires: "<YYYY-MM-DD>"
+    approval: "<approving authority>"
 ```
 
 Required fields: `id`, `rule`, `reason`, `owner`, `expires`, `approval`.
+
+The parser checks these six fields. Definition of Completeness §43 also requires the affected scope, the associated risk
+and compensating controls; the parser does not yet check them. Exceptions are approved by the designated governance
+authority, and coding agents do not create them (ADR-069). ADR-019 (Proposed) names the file
+`.sparxstar/standards-exceptions.yml`; the workflows read `.standards/standards-exceptions.yml`, and this document
+follows the code.
 
 Expired exceptions are **fail-closed** — CI blocks immediately. Malformed entries also block. The exceptions parser runs in every workflow before presence validation.
 
@@ -121,14 +130,14 @@ Expired exceptions are **fail-closed** — CI blocks immediately. Malformed entr
 ### 9.1 wp-plugin / wp-module
 
 **PHP toolchain:**
-- `squizlabs/php_codesniffer` ^3.9
-- `wp-coding-standards/wpcs` ^3
-- `automattic/vipwpcs` ^3
+- `squizlabs/php_codesniffer` ^3.13.5
+- `wp-coding-standards/wpcs` ^3.4
+- `automattic/vipwpcs` ^3.1
 - `phpcompatibility/phpcompatibility-wp` ^2.1
-- `phpstan/phpstan` ^2
-- `szepeviktor/phpstan-wordpress` ^2
-- `php-stubs/wordpress-stubs` ^6
-- `brain/monkey` ^2
+- `phpstan/phpstan` ^2.4
+- `szepeviktor/phpstan-wordpress` ^2.0
+- `php-stubs/wordpress-stubs` ^7
+- `brain/monkey` ^2.8
 - `dealerdirect/phpcodesniffer-composer-installer` (allow-plugins)
 
 Required rulesets: `WordPressVIPMinimum`, `WordPress-Extra`, `WordPress-Docs`, `PHPCompatibilityWP`
@@ -137,8 +146,8 @@ Required files: `composer.json`, `composer.lock`, `phpcs.xml`, `phpstan.neon`
 Recommended files: `phpunit.xml`
 
 **JS toolchain (via @wordpress/scripts):**
-- `@wordpress/scripts` ^30.0.0
-- `@wordpress/stylelint-config` ^11.0.0
+- `@wordpress/scripts` ^38
+- `@wordpress/stylelint-config` ^28
 - Do NOT hand-pin `eslint` or `stylelint` — `@wordpress/scripts` owns those versions.
 - Prohibited: `typescript-eslint`, hand-pinned `eslint`, hand-pinned `stylelint`
 
@@ -148,12 +157,12 @@ See machine-readable contract: `standards/profiles/wp/v1/manifest.json`
 
 ### 9.2 standalone-react
 
-- `eslint` ^9 with flat config (`eslint.config.mjs`)
-- `typescript` ^5, `typescript-eslint` ^8
-- `eslint-plugin-react` ^7, `eslint-plugin-react-hooks` ^5, `eslint-plugin-jsx-a11y` ^6
-- `vitest` ^2 (exception required to use Jest)
-- `@testing-library/react` ^16, `@testing-library/jest-dom` ^6
-- `stylelint` ^16, `stylelint-config-standard` ^36
+- `eslint` ^10 with flat config (`eslint.config.mjs`)
+- `typescript` ^6, `typescript-eslint` ^8
+- `eslint-plugin-react` ^7, `eslint-plugin-react-hooks` ^7, `eslint-plugin-jsx-a11y` ^6
+- `vitest` ^5 (exception required to use Jest)
+- `@testing-library/react` ^16, `@testing-library/jest-dom` ^8
+- `stylelint` ^18, `stylelint-config-standard` ^41
 - `@playwright/test` ^1, `@axe-core/playwright` ^4
 - Prohibited: `@wordpress/scripts`, Jest (without exception)
 
@@ -163,9 +172,9 @@ See machine-readable contract: `standards/profiles/standalone-react/v1/manifest.
 
 ### 9.3 standalone-node
 
-- `eslint` ^9, `typescript` ^5, `typescript-eslint` ^8
-- `eslint-plugin-n` ^17 (NOT `eslint-plugin-node` — unmaintained)
-- `vitest` ^2
+- `eslint` ^10, `typescript` ^6, `typescript-eslint` ^8
+- `eslint-plugin-n` ^18 (NOT `eslint-plugin-node` — unmaintained)
+- `vitest` ^5
 - Prohibited: `@wordpress/scripts`, `eslint-plugin-node`
 
 Required files: `package.json`, `pnpm-lock.yaml`, `eslint.config.mjs`, `tsconfig.json` (strict: true); `package.json` (`type: "module"` — enforced by NODE-ESM-001)

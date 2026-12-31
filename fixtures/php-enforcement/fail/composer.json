@@ -3,10 +3,10 @@
   "description": "Fixture: FAIL — missing vipwpcs, triggers presence validation warning",
   "type": "wordpress-plugin",
   "require": {
-    "php": ">=8.2"
+    "php": ">=8.5"
   },
   "require-dev": {
-    "squizlabs/php_codesniffer": "^3.9"
+    "squizlabs/php_codesniffer": "^3.13.5"
   },
   "config": {
     "allow-plugins": {}

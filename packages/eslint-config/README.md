@@ -12,6 +12,12 @@ Organization-wide ESLint flat configurations. Three entrypoints:
 pnpm add -D @starisian-technologies/eslint-config eslint typescript
 ```
 
+Requires ESLint 10. TypeScript stays on 6.x until `typescript-eslint` supports 7.
+
+`eslint-plugin-import`, `eslint-plugin-react` and `eslint-plugin-jsx-a11y` have no ESLint 10 release, so
+they are wrapped in ESLint's own `@eslint/compat` shim. pnpm prints a peer-dependency warning for each;
+it is expected.
+
 ## Use
 
 `eslint.config.js`:

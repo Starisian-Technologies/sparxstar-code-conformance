@@ -4,6 +4,8 @@ Every product repo calls reusable workflows from the coding-standards repo
 instead of writing its own CI checks. This keeps enforcement consistent
 and means a standard update fixes every repo at once.
 
+> **Already using these workflows?** Go to ["Upgrading a product repository to v4"](#upgrading-a-product-repository-to-v4).
+
 ## Source repo
 
 `Starisian-Technologies/sparxstar-code-conformance`
@@ -65,6 +67,71 @@ Retired (owner ruling, 2026-11-25; no repository called them):
 `full-quality-gate.yml`. The rules they covered are listed in
 `CI-Enforcement-Matrix.md` with their current status.
 JS/React repos (no PHP) skip the `php` job.
+
+---
+
+## Upgrading a product repository to v4
+
+For the coding agent or person moving one product repository from v3 to v4. Do
+all of it in one pull request in that repository. Nothing changes there until
+its pin moves.
+
+v4 checks code with current stable tools. It also makes the shared PHPCS
+rulesets run: before v4 they stopped before checking any file, so expect PHP
+findings nobody has seen.
+
+### Upgrade steps: every repository
+
+1. Look up the latest release tag ("Pin an exact release tag"). Set it on every
+   `uses:` line that calls this repository, and in `contract_ref`.
+2. If a gate now fails on existing code, follow "Advisory first, gate when
+   clean". Do not disable a check or add an exception to get past it.
+
+### Upgrade steps: PHP and WordPress
+
+1. Confirm that production runs WordPress 7.2 or later. Earlier versions do not
+   support PHP 8.6. If you cannot confirm it, ask the owner before merging.
+2. Set `php-version: '8.6'` on the `php-enforcement.yml` job. An explicit older
+   value overrides the new default.
+3. In `composer.json`, set `require.php` to `>=8.5` and raise the direct
+   development tools to the versions in the
+   [`wp` profile](standards/profiles/wp/v1/manifest.json). Keep
+   PHP_CodeSniffer on 3.x; the WordPress standards do not support 4. Run
+   `composer update` and commit `composer.lock`.
+4. If the repository uses a shared ruleset, run the autofixer, commit the result
+   on its own, then fix what remains by hand:
+
+   ```bash
+   vendor/bin/phpcbf --standard=vendor/starisian-technologies/coding-standards/config/phpcs/starisian-autofix.xml src/
+   ```
+
+   Fix findings under `WordPress.DB` and `WordPress.Security` in the code; never
+   silence them.
+
+### Upgrade steps: JavaScript, React and Node
+
+1. Raise the tools to the versions in the profile for the repository type:
+   [`standalone-react`](standards/profiles/standalone-react/v1/manifest.json),
+   [`standalone-node`](standards/profiles/standalone-node/v1/manifest.json) or
+   [`wp`](standards/profiles/wp/v1/manifest.json). Keep TypeScript on 6.x;
+   `typescript-eslint` does not support 7.
+2. Set `node-version: '26'` in the caller, and `packageManager` to an exact
+   pnpm 12 release.
+3. Move everything under `pnpm` in `package.json`, such as `overrides`, to
+   `pnpm-workspace.yaml`. pnpm 12 ignores the old place and only warns, so
+   security overrides left there stop working. Run `pnpm install`, commit
+   `pnpm-lock.yaml`, and check that each override still applies.
+4. If the ESLint config loads `eslint-plugin-react`, `eslint-plugin-jsx-a11y` or
+   `eslint-plugin-import` itself, wrap each in `fixupPluginRules` from
+   `@eslint/compat`, as the
+   [React example](fixtures/react-enforcement/pass/eslint.config.mjs) does. The
+   shared config already does this.
+
+### Upgrade steps: done when
+
+The standards workflow is green on the new pin, it shows no
+PHP-VER-001 warning, and the pull request lists any finding left open. To roll
+back, revert the pull request.
 
 ---
 
@@ -480,29 +547,19 @@ need the updates. If Release Please produces no release pull request, use an
 owner-authorized Conventional Commit with a `Release-As` footer to request the
 intended version. Release Please still prepares the release pull request.
 
+The release report, the owner's `release` authorization and the separation of
+deployment follow Definition of Completeness §28 and ADR-053 through ADR-055;
+this section does not restate them. The repository-specific mechanics are:
+
 1. **The agent decides when merged work warrants a release:** a user-facing
    change, a fix that should reach production, or a database migration.
-2. **The agent tells the owner, and posts the same message on the release
-   pull request:**
-
-   ```text
-   Ready to release vX.Y.Z
-   - <what changes for users, one line each>
-   Database changes: yes | no
-   This goes to production when you reply release.
-   ```
-
-   For a library or tooling repository, the last line is instead: "This
-   publishes a new version; nothing in production changes." Take `vX.Y.Z`
-   from the release pull request's title; never write it from memory.
+2. **The agent reports "Ready to release vX.Y.Z"** with the contents §28
+   requires, and posts the same report on the release pull request. Take
+   `vX.Y.Z` from the release pull request's title; never write it from memory.
 3. **Only the owner's reply "release" merges the release pull request.** No
    agent merges one on its own judgement.
-4. **What a release does depends on the repository:**
-   - A repository that deploys on every merge to `main` switches to deploying
-     on release (the `vX.Y.Z` tag or GitHub Release), not on merge.
-   - A repository that deploys through the droplet process runs it right after
-     the release.
-   - Libraries and tooling only publish the version.
+4. **A release never authorizes a deployment.** Deployment authorization is
+   separate (§28). Libraries and tooling only publish the version.
 
 WordPad is outside this process.
 
@@ -566,19 +623,18 @@ through its findings can pass `cost_policy: advisory` for a while.
    updates, each major update as its own pull request, one pull request for
    security updates, `open-pull-requests-limit: 5`, and a 3-day cooldown on
    version updates (security updates are never delayed). Dependabot pull
-   requests follow the applicable verification lane in ADR-061.
+   requests pass applicable verification before merging (ADR-070).
    *Checked (DEP-001): the file exists, is weekly, groups minor and patch
    updates and all security updates, and sets the limit to 5 or less.*
    (A later owner instruction on 2026-11-26 replaced the earlier "all updates
    in one group".)
 
-   Follow [ADR-061](https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/decisions/ADR-061-hybrid-dependabot-verification.md)
+   Dependency verification follows ADR-061 as amended by ADR-069 and ADR-070,
+   Definition of Completeness §§34–37 and Platform Security Standard §5.8,
    using the [high-risk dependency list](config/high-risk-dependencies.json).
-   Current required checks and review gates stay in force. Until governing
-   supersession is published, ADR-059 remains authoritative. Split incompatible dependencies into separate groups and process
-   urgent security updates outside the weekly version schedule. Suspend routine
-   automatic merges while main is red. Never release or deploy from a failing
-   default branch.
+   Every dependency update passes applicable verification before merging;
+   ADR-061's merge-before-CI permission no longer applies (ADR-070).
+   ADR-059 is superseded by ADR-061.
 
 `changed-paths.yml` reads the changed files from the GitHub compare API with
 the caller's token. Anything it cannot classify safely (a new branch, a manual
@@ -605,9 +661,12 @@ without being echoed, checks that every caller template passes, and runs the
 real check on this repository.
 
 The same job also runs the platform security and data protection checks
-(DATA-001 data inventory, TLS-001 verified database TLS, NEON-001 no Neon
-hosts). They are warn-only until the date in `SECURITY_ENFORCE_FROM`, then
+(DATA-001 data inventory, TLS-001 verified database TLS, NEON-001 legacy Neon
+host detection). They are warn-only until the date in `SECURITY_ENFORCE_FROM`, then
 failing; the `security_policy` input overrides that (`advisory` or `gate`).
+Definition of Completeness §46 registers these as warn-only proposals: any
+escalation needs technical authorization, and the Neon check applies only
+after an approved migration away from Neon is confirmed complete.
 A service repository declares `service: true` in `.github/credential-policy.yml`.
 What each check flags, and why, is in the
 [README](README.md#platform-security-and-data-protection-checks).
