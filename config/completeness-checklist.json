@@ -509,7 +509,7 @@
       "id": "COMP-DATA-INVENTORY",
       "authoritative_reference": "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/standards/definition-of-completeness.md#46-three-specific-proposed-conformance-checks",
       "supporting_references": [
-        "https://docs.google.com/document/d/1grky4GaZT3eQP25C2aTv4941AfCJbz7OLl1GEehl_SE/edit",
+        "https://github.com/Starisian-Technologies/sparxstar-architecture-governance-registry/blob/main/PLATFORM-SECURITY-STANDARD.md",
         "https://gmcsirt.gm/documents/PERSONAL-DATA-PROTECTION-AND-PRIVACY-ACT2025.pdf"
       ],
       "description": "Inspect personal data inventory structure",
