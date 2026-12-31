@@ -149,12 +149,11 @@ class Run(unittest.TestCase):
             self.refused("at least one", REGISTRIES=empty)
         self.refused("twice", REGISTRIES="contracts contracts")
 
-    def test_plan_reports_each_missing_credential(self):
-        log = self.refused("credential unavailable", HAS_CLIENT_ID="false", HAS_PRIVATE_KEY="false")
-        self.assertIn("COMPOSER_RESOLVER_CLIENT_ID", log)
-        self.assertIn("COMPOSER_RESOLVER_PRIVATE_KEY", log)
-        self.assertNotIn("PRIVATE_KEY", self.refused("CLIENT_ID", HAS_CLIENT_ID="false"))
-        self.assertNotIn("CLIENT_ID", self.refused("PRIVATE_KEY", HAS_PRIVATE_KEY="false"))
+    def test_plan_reports_only_the_missing_credential_category(self):
+        for client, key in (("false", "false"), ("false", "true"), ("true", "false")):
+            log = self.refused("credential unavailable", HAS_CLIENT_ID=client, HAS_PRIVATE_KEY=key)
+            self.assertNotIn("COMPOSER_RESOLVER_CLIENT_ID", log)
+            self.assertNotIn("COMPOSER_RESOLVER_PRIVATE_KEY", log)
 
     def test_a_missing_credential_still_reports_every_declared_registry(self):
         for roles in (ROLES, ROLES[:1]):

@@ -122,16 +122,8 @@ jobs:
             seen[$role]=1
           done
 
-          missing=0
-          if [[ "$HAS_CLIENT_ID" != true ]]; then
-            echo "::error::Blocked (credential unavailable): the variable COMPOSER_RESOLVER_CLIENT_ID."
-            missing=1
-          fi
-          if [[ "$HAS_PRIVATE_KEY" != true ]]; then
-            echo "::error::Blocked (credential unavailable): the secret COMPOSER_RESOLVER_PRIVATE_KEY."
-            missing=1
-          fi
-          if [[ $missing -ne 0 ]]; then
+          if [[ "$HAS_CLIENT_ID" != true || "$HAS_PRIVATE_KEY" != true ]]; then
+            echo "::error::Blocked (credential unavailable)."
             # Every declared registry gets an outcome, even with no token.
             {
               echo '### Registry access'
