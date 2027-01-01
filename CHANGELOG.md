@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v4.0.0...v4.1.0) (2027-01-01)
+
+
+### Features
+
+* reusable registry access verification and readiness-based initialization ([#115](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/115)) ([40fedca](https://github.com/Starisian-Technologies/sparxstar-code-conformance/commit/40fedcaebf510392bad697c936921e9c05ddf6d6)), refs [#113](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/113) [#114](https://github.com/Starisian-Technologies/sparxstar-code-conformance/issues/114)
+
 ## [4.0.0](https://github.com/Starisian-Technologies/sparxstar-code-conformance/compare/v3.0.1...v4.0.0) (2026-12-27)
 
 
