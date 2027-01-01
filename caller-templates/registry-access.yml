@@ -1,0 +1,58 @@
+# Drop this file into any repository that reads a platform registry, at:
+#   .github/workflows/registry-access.yml
+#
+# It proves that this repository can read each registry it declares, using the
+# existing composer-resolver App (read). When to run it, how to record the
+# result and what to do when it fails:
+#   cross-repo/cross-repo-access-and-installation.md, "Verify registry access"
+#
+# registries: REQUIRED. List only the registries this repository is authorized
+# to read and depends on: governance, product-specs, contracts. The App being
+# able to read a registry does not authorize this repository to. The list ships
+# empty, and an empty list fails before any token is minted. It is visible in
+# this file and in the run log, so in a public repository get the owner's
+# agreement before adding this file.
+#
+# Needs the variable COMPOSER_RESOLVER_CLIENT_ID and the secret
+# COMPOSER_RESOLVER_PRIVATE_KEY, which already exist. Create nothing new. If one
+# is unavailable, follow "Access failure reporting and escalation" in the same
+# guide.
+#
+# Pin: replace RELEASE_TAG with the latest release tag of
+# sparxstar-code-conformance. Look it up; do not copy a number from any
+# document (ADR-053 decision 3):
+#   gh api repos/Starisian-Technologies/sparxstar-code-conformance/releases \
+#     --jq '[.[] | select(.immutable and (.draft | not) and (.prerelease | not))][0].tag_name'
+# Only an immutable GitHub Release qualifies (one published after immutable
+# releases were enabled); a bare tag or an older release does not.
+
+name: Registry access
+
+# Trusted contexts only: by hand, or when this file changes on main. Never add
+# pull_request: the reusable workflow refuses it.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/registry-access.yml
+
+permissions: {}
+
+# Every run is evidence, so none is cancelled.
+concurrency:
+  group: ${{ github.workflow_ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  registry-access:
+    uses: Starisian-Technologies/sparxstar-code-conformance/.github/workflows/verify-registry-access.yml@RELEASE_TAG
+    permissions: {}
+    with:
+      # REQUIRED: only the registries approved for this repository.
+      registries: ''
+      # Private and internal repositories only, and only where the governance
+      # role has approved the job summary as the access-controlled record.
+      # record_evidence: true
+    secrets:
+      COMPOSER_RESOLVER_PRIVATE_KEY: ${{ secrets.COMPOSER_RESOLVER_PRIVATE_KEY }}

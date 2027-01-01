@@ -69,6 +69,7 @@ jobs:
               "fixtures/credential-policy/**",
               "fixtures/cost-policy/**",
               "fixtures/security-policy/**",
+              "fixtures/registry-access/**",
               "caller-templates/**",
               ".github/workflows/ci.yml"
             ],
